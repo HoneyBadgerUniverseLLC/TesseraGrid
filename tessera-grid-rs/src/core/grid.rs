@@ -7,21 +7,109 @@ pub const PARALLEL_CELL_THRESHOLD: usize = 50_000;
 
 /// A flat, heap-allocated 2-D grid of `u8` cells.
 ///
-/// Indices are row-major: `cells[y * width + x]`.
+/// Indices are row-major: `cells[y * width + x]`. The raw fields are private;
+/// use [`Grid::width`], [`Grid::height`], [`Grid::cells`] and
+/// [`Grid::cells_mut`] to read them.
 #[derive(Clone)]
 pub struct Grid {
-    pub cells: Vec<u8>,
-    pub width: usize,
-    pub height: usize,
+    cells: Vec<u8>,
+    width: usize,
+    height: usize,
 }
 
+/// Reasons a [`Grid`] cannot be constructed.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum GridError {
+    /// A width or height of zero would build an empty grid.
+    ZeroDimension,
+    /// `width * height` overflows the cell buffer size.
+    DimensionOverflow,
+    /// A caller-supplied cell buffer does not match `width * height`.
+    CellCountMismatch,
+}
+
+impl std::fmt::Display for GridError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            GridError::ZeroDimension => write!(f, "grid dimensions must be non-zero"),
+            GridError::DimensionOverflow => write!(f, "grid dimensions overflow the cell buffer"),
+            GridError::CellCountMismatch => {
+                write!(f, "cell buffer length does not match the grid dimensions")
+            }
+        }
+    }
+}
+
+impl std::error::Error for GridError {}
+
 impl Grid {
-    pub fn new(width: usize, height: usize) -> Self {
-        Self {
-            cells: vec![0; width * height],
+    /// Checked constructor: rejects zero dimensions and `width * height`
+    /// overflow before any allocation happens.
+    pub fn try_new(width: usize, height: usize) -> Result<Self, GridError> {
+        if width == 0 || height == 0 {
+            return Err(GridError::ZeroDimension);
+        }
+        let len = width
+            .checked_mul(height)
+            .ok_or(GridError::DimensionOverflow)?;
+        Ok(Self {
+            cells: vec![0; len],
             width,
             height,
+        })
+    }
+
+    /// Build a grid from a pre-existing row-major cell buffer.
+    ///
+    /// The buffer must contain exactly `width * height` cells; callers building
+    /// a grid from restored state should use this instead of re-allocating and
+    /// copying.
+    pub fn from_cells(width: usize, height: usize, cells: Vec<u8>) -> Result<Self, GridError> {
+        if width == 0 || height == 0 {
+            return Err(GridError::ZeroDimension);
         }
+        let expected = width
+            .checked_mul(height)
+            .ok_or(GridError::DimensionOverflow)?;
+        if cells.len() != expected {
+            return Err(GridError::CellCountMismatch);
+        }
+        Ok(Self {
+            cells,
+            width,
+            height,
+        })
+    }
+
+    /// Convenience constructor for callers that have already validated their
+    /// dimensions.
+    ///
+    /// Panics on invalid input; prefer [`Grid::try_new`] when the dimensions
+    /// come from untrusted data.
+    pub fn new(width: usize, height: usize) -> Self {
+        Self::try_new(width, height).expect("invalid grid dimensions")
+    }
+
+    pub fn width(&self) -> usize {
+        self.width
+    }
+
+    pub fn height(&self) -> usize {
+        self.height
+    }
+
+    /// Row-major cell buffer as a slice. The slice length always equals
+    /// `width * height` and cannot be resized through this view, so the grid's
+    /// layout invariant cannot be broken by a caller.
+    pub fn cells(&self) -> &[u8] {
+        &self.cells
+    }
+
+    /// Mutable row-major cell buffer as a slice. Callers can change cell
+    /// states in place but cannot grow or shrink the buffer, so the grid's
+    /// `width * height` layout invariant stays intact.
+    pub fn cells_mut(&mut self) -> &mut [u8] {
+        &mut self.cells
     }
 
     #[inline]
@@ -321,7 +409,7 @@ mod tests {
     /// Reference implementation: resolves each of the eight neighbour
     /// coordinates individually. The optimised passes must agree with it.
     fn naive_counts(grid: &Grid, boundary: BoundaryMode, check_val: u8) -> Vec<u8> {
-        let (w, h) = (grid.width, grid.height);
+        let (w, h) = (grid.width(), grid.height());
         let mut out = vec![0u8; w * h];
         for y in 0..h {
             for x in 0..w {
@@ -333,7 +421,7 @@ mod tests {
                         }
                         if let Some((ny, nx)) = boundary.resolve(y as i32 + dy, x as i32 + dx, h, w)
                         {
-                            if grid.cells[ny * w + nx] == check_val {
+                            if grid.cells()[ny * w + nx] == check_val {
                                 count += 1;
                             }
                         }
@@ -346,7 +434,7 @@ mod tests {
     }
 
     fn naive_stats(grid: &Grid, boundary: BoundaryMode) -> (Vec<u8>, Vec<u32>) {
-        let (w, h) = (grid.width, grid.height);
+        let (w, h) = (grid.width(), grid.height());
         let mut counts = vec![0u8; w * h];
         let mut sums = vec![0u32; w * h];
         for y in 0..h {
@@ -358,7 +446,7 @@ mod tests {
                         }
                         if let Some((ny, nx)) = boundary.resolve(y as i32 + dy, x as i32 + dx, h, w)
                         {
-                            let value = grid.cells[ny * w + nx];
+                            let value = grid.cells()[ny * w + nx];
                             if value > 0 {
                                 counts[y * w + x] += 1;
                                 sums[y * w + x] += u32::from(value);
@@ -374,7 +462,7 @@ mod tests {
     fn sample_grid(w: usize, h: usize) -> Grid {
         let mut grid = Grid::new(w, h);
         let mut state = 0x2545_f491_4f6c_dd1du64;
-        for cell in grid.cells.iter_mut() {
+        for cell in grid.cells_mut().iter_mut() {
             state ^= state << 13;
             state ^= state >> 7;
             state ^= state << 17;
@@ -402,7 +490,7 @@ mod tests {
     #[test]
     fn neighbor_counts_match_the_reference_above_the_parallel_threshold() {
         let grid = sample_grid(300, 300);
-        assert!(grid.cells.len() >= PARALLEL_CELL_THRESHOLD);
+        assert!(grid.cells().len() >= PARALLEL_CELL_THRESHOLD);
         for mode in BoundaryMode::all().iter().copied() {
             assert_eq!(
                 grid.neighbor_counts(mode, 1),
@@ -435,13 +523,35 @@ mod tests {
     }
 
     #[test]
-    fn empty_dimensions_do_not_panic() {
-        let grid = Grid::new(0, 0);
-        assert!(grid.neighbor_counts(BoundaryMode::Wrap, 1).is_empty());
-        assert_eq!(
-            grid.neighbor_stats_alive(BoundaryMode::Wrap),
-            (vec![], vec![])
-        );
+    fn invalid_dimensions_are_rejected() {
+        assert!(matches!(Grid::try_new(0, 0), Err(GridError::ZeroDimension)));
+        assert!(matches!(Grid::try_new(5, 0), Err(GridError::ZeroDimension)));
+        assert!(matches!(Grid::try_new(0, 5), Err(GridError::ZeroDimension)));
+        assert!(matches!(
+            Grid::try_new(usize::MAX, 2),
+            Err(GridError::DimensionOverflow)
+        ));
+        assert!(matches!(
+            Grid::try_new(2, usize::MAX),
+            Err(GridError::DimensionOverflow)
+        ));
+    }
+
+    #[test]
+    fn valid_dimensions_are_accepted() {
+        let grid = Grid::try_new(3, 2).expect("valid dimensions");
+        assert_eq!((grid.width(), grid.height()), (3, 2));
+        assert_eq!(grid.cells().len(), 6);
+    }
+
+    #[test]
+    fn from_cells_rejects_a_mismatched_buffer() {
+        assert!(matches!(
+            Grid::from_cells(2, 2, vec![0; 3]),
+            Err(GridError::CellCountMismatch)
+        ));
+        let grid = Grid::from_cells(2, 2, vec![1, 2, 3, 4]).expect("matching buffer");
+        assert_eq!(grid.cells(), &vec![1, 2, 3, 4]);
     }
 
     #[test]

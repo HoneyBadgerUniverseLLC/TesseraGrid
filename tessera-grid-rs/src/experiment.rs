@@ -74,11 +74,8 @@ impl Experiment {
     /// even for hand-painted grids.
     pub fn capture(sim: &Simulation, initialization: &str, seed: Option<u64>, steps: u64) -> Self {
         let canonical = sim.state_cells();
-        let grid = Grid {
-            cells: canonical,
-            width: sim.width(),
-            height: sim.height(),
-        };
+        let grid = Grid::from_cells(sim.width(), sim.height(), canonical)
+            .expect("canonical cell count matches the grid dimensions");
         Self {
             version: EXPERIMENT_VERSION,
             automaton: sim.mode().to_owned(),

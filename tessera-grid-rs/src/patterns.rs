@@ -315,7 +315,7 @@ impl PatternDraft {
         let mut grid = Grid::new(self.size, self.size);
         for (index, &alive) in self.cells.iter().enumerate() {
             if alive {
-                grid.cells[index] = 1;
+                grid.cells_mut()[index] = 1;
             }
         }
         grid
@@ -359,11 +359,11 @@ mod tests {
     #[test]
     fn rotating_four_times_is_a_round_trip() {
         let mut draft = draft_with(&[(1, 0), (2, 1), (0, 2)], 4);
-        let original = draft.to_grid().cells;
+        let original = draft.to_grid().cells().to_vec();
         for _ in 0..4 {
             draft.rotate_cw();
         }
-        assert_eq!(draft.to_grid().cells, original);
+        assert_eq!(draft.to_grid().cells(), original.as_slice());
     }
 
     #[test]

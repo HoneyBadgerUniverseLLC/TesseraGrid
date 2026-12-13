@@ -8,5 +8,5 @@ pub mod undo;
 
 pub use boundary::BoundaryMode;
 pub use config::AppConfig;
-pub use grid::{Grid, NeighborBuffers, PARALLEL_CELL_THRESHOLD};
+pub use grid::{Grid, GridError, NeighborBuffers, PARALLEL_CELL_THRESHOLD};
 pub use undo::{Snapshot, UndoManager};

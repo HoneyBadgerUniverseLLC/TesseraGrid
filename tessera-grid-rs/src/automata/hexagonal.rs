@@ -32,12 +32,12 @@ impl HexagonalLife {
     /// The offset tables are precomputed once per resize, so unlike the naive
     /// version this does no `rem_euclid` in the inner loop.
     fn count_neighbours(grid: &Grid, cols: &WrapWindow, rows: &WrapWindow, counts: &mut Vec<u8>) {
-        let (w, h) = (grid.width, grid.height);
+        let (w, h) = (grid.width(), grid.height());
         counts.resize(w * h, 0);
         if w == 0 || h == 0 {
             return;
         }
-        let cells = &grid.cells;
+        let cells = &grid.cells();
 
         let compute_row = |y: usize, out: &mut [u8]| {
             let (up, down, here) = (rows.prev[y] * w, rows.next[y] * w, y * w);
@@ -98,7 +98,7 @@ impl Automaton for HexagonalLife {
     }
 
     fn step(&mut self) {
-        let (w, h) = (self.grid.width, self.grid.height);
+        let (w, h) = (self.grid.width(), self.grid.height());
         if !self.cols.matches(w) {
             self.cols = WrapWindow::new(w);
         }
@@ -143,7 +143,7 @@ impl Automaton for HexagonalLife {
             return;
         }
         let mut rng = rand::rng();
-        for cell in self.grid.cells.iter_mut() {
+        for cell in self.grid.cells_mut().iter_mut() {
             *cell = u8::from(rng.random::<f32>() < 0.15);
         }
     }
@@ -198,7 +198,7 @@ mod tests {
     fn filled(width: usize, height: usize) -> Grid {
         let mut grid = Grid::new(width, height);
         let mut state = 0x2545_f491_4f6c_dd1du64;
-        for cell in grid.cells.iter_mut() {
+        for cell in grid.cells_mut().iter_mut() {
             state ^= state << 13;
             state ^= state >> 7;
             state ^= state << 17;
@@ -224,7 +224,7 @@ mod tests {
             let rows = WrapWindow::new(h);
             let mut counts = Vec::new();
             HexagonalLife::count_neighbours(&grid, &cols, &rows, &mut counts);
-            assert_eq!(counts, reference_counts(&grid.cells, w, h), "{w}x{h}");
+            assert_eq!(counts, reference_counts(grid.cells(), w, h), "{w}x{h}");
         }
     }
 
@@ -240,6 +240,6 @@ mod tests {
             &WrapWindow::new(h),
             &mut counts,
         );
-        assert_eq!(counts, reference_counts(&grid.cells, w, h));
+        assert_eq!(counts, reference_counts(grid.cells(), w, h));
     }
 }

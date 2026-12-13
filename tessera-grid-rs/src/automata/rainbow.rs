@@ -69,8 +69,8 @@ impl Automaton for RainbowGame {
         let mut rng = rand::rng();
         if pattern == "Rainbow Mix" {
             // Concentric colour bands give the cyclic rule something to work with.
-            let w = self.grid.width;
-            let h = self.grid.height;
+            let w = self.grid.width();
+            let h = self.grid.height();
             for y in 0..h {
                 for x in 0..w {
                     let dx = x as i32 - w as i32 / 2;
@@ -81,7 +81,7 @@ impl Automaton for RainbowGame {
             }
             return;
         }
-        for cell in self.grid.cells.iter_mut() {
+        for cell in self.grid.cells_mut().iter_mut() {
             if rng.random::<f32>() < 0.15 {
                 *cell = rng.random_range(1..=6);
             }

@@ -150,7 +150,7 @@ impl TesseraGridApp {
                     {
                         let (gw, gh) = {
                             let g = self.sim.grid();
-                            (g.width, g.height)
+                            (g.width(), g.height())
                         };
                         self.resize_w_input = gw.to_string();
                         self.resize_h_input = gh.to_string();

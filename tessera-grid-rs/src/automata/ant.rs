@@ -53,8 +53,8 @@ impl Automaton for LangtonsAnt {
             self.ant_dir = (self.ant_dir + 1) % 4;
         }
 
-        let h = self.grid.height.max(1);
-        let w = self.grid.width.max(1);
+        let h = self.grid.height().max(1);
+        let w = self.grid.width().max(1);
         match self.ant_dir {
             0 => self.ant_y = (self.ant_y + h - 1) % h,
             1 => self.ant_x = (self.ant_x + 1) % w,
@@ -65,8 +65,8 @@ impl Automaton for LangtonsAnt {
 
     fn reset(&mut self) {
         self.grid.clear();
-        self.ant_x = self.grid.width / 2;
-        self.ant_y = self.grid.height / 2;
+        self.ant_x = self.grid.width() / 2;
+        self.ant_y = self.grid.height() / 2;
         self.ant_dir = 0;
     }
 
@@ -105,7 +105,7 @@ impl Automaton for LangtonsAnt {
     }
 
     fn marker(&self) -> Option<(usize, u8)> {
-        let (w, h) = (self.grid.width, self.grid.height);
+        let (w, h) = (self.grid.width(), self.grid.height());
         (w > 0 && h > 0 && self.ant_y < h && self.ant_x < w)
             .then_some((self.ant_y * w + self.ant_x, ANT_MARKER))
     }
@@ -120,7 +120,7 @@ impl Automaton for LangtonsAnt {
         }
         let x = u64::from_le_bytes(state[0..8].try_into().expect("8-byte x"));
         let y = u64::from_le_bytes(state[8..16].try_into().expect("8-byte y"));
-        if x >= self.grid.width as u64 || y >= self.grid.height as u64 || state[16] > 3 {
+        if x >= self.grid.width() as u64 || y >= self.grid.height() as u64 || state[16] > 3 {
             return Err("Ant position or direction is outside its valid range".to_owned());
         }
         Ok(())
@@ -133,7 +133,7 @@ impl Automaton for LangtonsAnt {
         let x = u64::from_le_bytes(state[0..8].try_into().unwrap_or_default());
         let y = u64::from_le_bytes(state[8..16].try_into().unwrap_or_default());
         let dir = state[16];
-        let (w, h) = (self.grid.width, self.grid.height);
+        let (w, h) = (self.grid.width(), self.grid.height());
         if w == 0 || h == 0 || dir > 3 {
             return;
         }

@@ -138,7 +138,7 @@ impl Automaton for LifeLike {
             return;
         }
         let mut rng = rand::rng();
-        for cell in self.grid.cells.iter_mut() {
+        for cell in self.grid.cells_mut().iter_mut() {
             *cell = u8::from(rng.random::<f32>() < 0.15);
         }
     }

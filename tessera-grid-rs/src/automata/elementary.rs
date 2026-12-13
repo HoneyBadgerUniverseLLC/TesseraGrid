@@ -57,7 +57,7 @@ impl Elementary1D {
 
     /// Compute the generation after `row` into `self.scratch`.
     fn compute_row(&mut self, row: usize) {
-        let w = self.grid.width;
+        let w = self.grid.width();
         let boundary = self.boundary;
         let Self {
             grid,
@@ -65,7 +65,7 @@ impl Elementary1D {
             table,
             ..
         } = self;
-        let cells = &grid.cells[row * w..row * w + w];
+        let cells = &grid.cells()[row * w..row * w + w];
         scratch.clear();
         scratch.reserve(w);
         let live = |index: Option<usize>| u8::from(index.is_some_and(|i| cells[i] > 0));
@@ -80,11 +80,11 @@ impl Elementary1D {
     /// Fill `row` with a reproducible random configuration.
     fn seed_random_row(&mut self, row: usize, seed: u64) {
         use rand::SeedableRng;
-        let w = self.grid.width;
+        let w = self.grid.width();
         let mut rng = rand::rngs::StdRng::seed_from_u64(seed);
         let base = row * w;
         for x in 0..w {
-            self.grid.cells[base + x] = u8::from(rng.random::<f32>() < 0.5);
+            self.grid.cells_mut()[base + x] = u8::from(rng.random::<f32>() < 0.5);
         }
     }
 }
@@ -103,7 +103,7 @@ impl Automaton for Elementary1D {
     }
 
     fn step(&mut self) {
-        let (w, h) = (self.grid.width, self.grid.height);
+        let (w, h) = (self.grid.width(), self.grid.height());
         if w == 0 || h == 0 {
             return;
         }
@@ -111,11 +111,11 @@ impl Automaton for Elementary1D {
         let target = if self.row + 1 < h {
             self.row + 1
         } else {
-            self.grid.cells.copy_within(w.., 0);
+            self.grid.cells_mut().copy_within(w.., 0);
             h - 1
         };
         let base = target * w;
-        self.grid.cells[base..base + w].copy_from_slice(&self.scratch);
+        self.grid.cells_mut()[base..base + w].copy_from_slice(&self.scratch);
         self.row = target;
     }
 
@@ -135,7 +135,7 @@ impl Automaton for Elementary1D {
     fn load_pattern(&mut self, pattern: &str) {
         self.grid.clear();
         self.row = 0;
-        let w = self.grid.width;
+        let w = self.grid.width();
         match pattern {
             "Empty" => {}
             "Random Row" => self.seed_random_row(0, 0x5eed_1234),
@@ -182,7 +182,7 @@ impl Automaton for Elementary1D {
 
     /// Only the newest row is simulation state; the rest is history.
     fn active_rows(&self) -> (usize, usize) {
-        (self.row, (self.row + 1).min(self.grid.height))
+        (self.row, (self.row + 1).min(self.grid.height()))
     }
 
     fn aux_state(&self) -> Vec<u8> {
@@ -197,7 +197,7 @@ impl Automaton for Elementary1D {
         let bytes: [u8; 8] = state
             .try_into()
             .map_err(|_| "Elementary state needs an 8-byte row cursor".to_owned())?;
-        if u64::from_le_bytes(bytes) >= self.grid.height as u64 {
+        if u64::from_le_bytes(bytes) >= self.grid.height() as u64 {
             return Err("Elementary row cursor is outside the grid".to_owned());
         }
         Ok(())
@@ -208,7 +208,7 @@ impl Automaton for Elementary1D {
             return;
         }
         let row = u64::from_le_bytes(state.try_into().unwrap_or_default()) as usize;
-        self.row = row.min(self.grid.height.saturating_sub(1));
+        self.row = row.min(self.grid.height().saturating_sub(1));
     }
 }
 
@@ -241,7 +241,8 @@ mod tests {
     fn rule_30_grows_the_classic_three_cell_row() {
         let mut auto = seeded(21, 8, 30);
         auto.step();
-        let row = &auto.grid.cells[auto.grid.width..2 * auto.grid.width];
+        let width = auto.grid.width();
+        let row = &auto.grid.cells()[width..2 * width];
         let live: Vec<usize> = row
             .iter()
             .enumerate()
@@ -257,10 +258,10 @@ mod tests {
             for boundary in BoundaryMode::all().iter().copied() {
                 let mut auto = seeded(17, 4, rule);
                 auto.set_boundary(boundary);
-                let first = auto.grid.cells[..17].to_vec();
+                let first = auto.grid.cells()[..17].to_vec();
                 auto.step();
                 assert_eq!(
-                    &auto.grid.cells[17..34],
+                    &auto.grid.cells()[17..34],
                     reference_row(&first, rule, boundary).as_slice(),
                     "rule {rule}, boundary {boundary:?}"
                 );
@@ -277,10 +278,10 @@ mod tests {
             for boundary in BoundaryMode::all().iter().copied() {
                 let mut auto = seeded(23, 3, rule);
                 auto.set_boundary(boundary);
-                let first = auto.grid.cells[..23].to_vec();
+                let first = auto.grid.cells()[..23].to_vec();
                 auto.step();
                 assert_eq!(
-                    &auto.grid.cells[23..46],
+                    &auto.grid.cells()[23..46],
                     reference_row(&first, rule, boundary).as_slice(),
                     "rule {rule}, boundary {boundary:?}"
                 );
@@ -295,12 +296,12 @@ mod tests {
             auto.step();
         }
         assert_eq!(auto.row, 3, "rows fill from the top");
-        let before = auto.grid.cells.clone();
+        let before = auto.grid.cells().to_vec();
         auto.step();
         assert_eq!(auto.row, 3, "the newest row stays at the bottom");
-        assert_ne!(auto.grid.cells, before);
+        assert_ne!(auto.grid.cells(), before.as_slice());
         assert_eq!(
-            &auto.grid.cells[..2 * 11],
+            &auto.grid.cells()[..2 * 11],
             &before[11..3 * 11],
             "history scrolls up by one row"
         );
@@ -312,8 +313,8 @@ mod tests {
         auto.step();
         assert_eq!(auto.row, 0);
         assert_eq!(
-            auto.grid.cells,
-            reference_row(&[0, 0, 0, 0, 1, 0, 0, 0, 0], 30, BoundaryMode::Wrap)
+            auto.grid.cells(),
+            reference_row(&[0, 0, 0, 0, 1, 0, 0, 0, 0], 30, BoundaryMode::Wrap).as_slice()
         );
     }
 
@@ -325,7 +326,7 @@ mod tests {
         }
         let (start, end) = auto.active_rows();
         assert_eq!((start, end), (5, 6));
-        let active: usize = auto.grid.cells[start * 21..end * 21]
+        let active: usize = auto.grid.cells()[start * 21..end * 21]
             .iter()
             .filter(|&&cell| cell > 0)
             .count();
@@ -340,11 +341,11 @@ mod tests {
             auto.step();
         }
         let aux = auto.aux_state();
-        let cells = auto.grid.cells.clone();
+        let cells = auto.grid.cells().to_vec();
 
         // What the next generation must look like.
         auto.step();
-        let expected = auto.grid.cells.clone();
+        let expected = auto.grid.cells().to_vec();
 
         // Rewind to the captured state and replay.
         auto.reset();
@@ -352,7 +353,11 @@ mod tests {
         auto.set_aux_state(&aux);
         assert_eq!(auto.row, 4);
         auto.step();
-        assert_eq!(auto.grid.cells, expected, "replay must land on row 5");
+        assert_eq!(
+            auto.grid.cells(),
+            expected.as_slice(),
+            "replay must land on row 5"
+        );
     }
 
     #[test]
@@ -361,7 +366,7 @@ mod tests {
         let mut b = Elementary1D::new(31, 4, 30);
         a.randomize(7);
         b.randomize(7);
-        assert_eq!(a.grid.cells, b.grid.cells);
+        assert_eq!(a.grid.cells(), b.grid.cells());
         assert_eq!(a.row, 0);
         assert_eq!(a.rule_string(), "W30");
     }

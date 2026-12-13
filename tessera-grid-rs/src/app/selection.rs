@@ -41,13 +41,13 @@ impl TesseraGridApp {
     fn selection_bounds(&self) -> Option<(usize, usize, usize, usize)> {
         let (x0, y0, x1, y1) = self.selection?;
         let grid = self.sim.grid();
-        if grid.width == 0 || grid.height == 0 {
+        if grid.width() == 0 || grid.height() == 0 {
             return None;
         }
-        let x0 = x0.clamp(0, grid.width as i64 - 1) as usize;
-        let y0 = y0.clamp(0, grid.height as i64 - 1) as usize;
-        let x1 = x1.clamp(0, grid.width as i64 - 1) as usize;
-        let y1 = y1.clamp(0, grid.height as i64 - 1) as usize;
+        let x0 = x0.clamp(0, grid.width() as i64 - 1) as usize;
+        let y0 = y0.clamp(0, grid.height() as i64 - 1) as usize;
+        let x1 = x1.clamp(0, grid.width() as i64 - 1) as usize;
+        let y1 = y1.clamp(0, grid.height() as i64 - 1) as usize;
         Some((x0.min(x1), y0.min(y1), x0.max(x1), y0.max(y1)))
     }
 
@@ -77,7 +77,7 @@ impl TesseraGridApp {
         if let Some((cells, cw, ch)) = self.clipboard.clone() {
             let (gw, gh) = {
                 let g = self.sim.grid();
-                (g.width, g.height)
+                (g.width(), g.height())
             };
             let (px, py) = match self.selection_bounds() {
                 Some((x0, y0, _, _)) => (x0, y0),

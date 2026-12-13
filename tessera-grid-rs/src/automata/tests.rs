@@ -11,23 +11,23 @@ fn paint(auto: &mut dyn Automaton, cells: &[(usize, usize, u8)]) {
 fn conway_blinker_has_period_two() {
     let mut life = ConwayLife::new(5, 5);
     paint(&mut life, &[(1, 2, 1), (2, 2, 1), (3, 2, 1)]);
-    let horizontal = life.get_grid().cells.clone();
+    let horizontal = life.get_grid().cells().to_vec();
 
     life.step();
-    let vertical = life.get_grid().cells.clone();
+    let vertical = life.get_grid().cells().to_vec();
     assert_ne!(horizontal, vertical);
 
     life.step();
-    assert_eq!(life.get_grid().cells, horizontal);
+    assert_eq!(life.get_grid().cells(), horizontal.as_slice());
 }
 
 #[test]
 fn conway_block_is_still() {
     let mut life = ConwayLife::new(5, 5);
     paint(&mut life, &[(1, 1, 1), (2, 1, 1), (1, 2, 1), (2, 2, 1)]);
-    let before = life.get_grid().cells.clone();
+    let before = life.get_grid().cells().to_vec();
     life.step();
-    assert_eq!(life.get_grid().cells, before);
+    assert_eq!(life.get_grid().cells(), before.as_slice());
 }
 
 #[test]
@@ -47,7 +47,7 @@ fn conway_glider_moves_one_cell_diagonally_every_four_steps() {
         &mut life,
         &[(1, 0, 1), (2, 1, 1), (0, 2, 1), (1, 2, 1), (2, 2, 1)],
     );
-    let origin = life.get_grid().cells.clone();
+    let origin = life.get_grid().cells().to_vec();
     for _ in 0..4 {
         life.step();
     }
@@ -182,8 +182,8 @@ fn all_conway_patterns_load() {
 fn factory_covers_every_mode() {
     for mode in ALL_MODES {
         let auto = make_automaton(mode, 20, 20);
-        assert_eq!(auto.get_grid().width, 20, "{mode} width");
-        assert_eq!(auto.get_grid().height, 20, "{mode} height");
+        assert_eq!(auto.get_grid().width(), 20, "{mode} width");
+        assert_eq!(auto.get_grid().height(), 20, "{mode} height");
         assert!(auto.max_state() >= 1, "{mode} paintable states");
         assert!(!auto.rule_string().is_empty(), "{mode} rule string");
     }
@@ -209,11 +209,11 @@ fn every_mode_supports_empty_and_random_soup() {
         );
 
         auto.randomize(42);
-        let first = auto.get_grid().cells.clone();
+        let first = auto.get_grid().cells().to_vec();
         auto.randomize(42);
         assert_eq!(
-            auto.get_grid().cells,
-            first,
+            auto.get_grid().cells(),
+            first.as_slice(),
             "{mode} randomize must be deterministic"
         );
     }

@@ -77,7 +77,7 @@ pub trait Automaton {
     /// automaton steps from instead, or restoring a snapshot would feed render
     /// artefacts back into the simulation.
     fn state_cells(&self) -> Vec<u8> {
-        self.get_grid().cells.clone()
+        self.get_grid().cells().to_vec()
     }
 
     /// Opaque state that lives outside the grid, captured by undo snapshots.
@@ -110,8 +110,8 @@ pub trait Automaton {
     fn randomize(&mut self, seed: u64) {
         use rand::{RngExt, SeedableRng};
         let max_state = self.max_state().max(1);
-        let width = self.get_grid().width;
-        let height = self.get_grid().height;
+        let width = self.get_grid().width();
+        let height = self.get_grid().height();
         let mut rng = rand::rngs::StdRng::seed_from_u64(seed);
         let cells: Vec<u8> = (0..width * height)
             .map(|_| {
@@ -133,8 +133,8 @@ pub trait Automaton {
     fn set_cells(&mut self, cells: &[u8]) {
         let max = self.max_state();
         let grid = self.get_grid_mut();
-        if grid.cells.len() == cells.len() {
-            for (dst, &src) in grid.cells.iter_mut().zip(cells) {
+        if grid.cells().len() == cells.len() {
+            for (dst, &src) in grid.cells_mut().iter_mut().zip(cells) {
                 *dst = src.min(max);
             }
         }
@@ -144,7 +144,7 @@ pub trait Automaton {
     /// [`Automaton::max_state`].
     fn edit_cells(&mut self, edit: &mut dyn FnMut(&mut [u8])) {
         let max = self.max_state();
-        let cells = &mut self.get_grid_mut().cells;
+        let cells = self.get_grid_mut().cells_mut();
         edit(cells);
         for cell in cells.iter_mut() {
             *cell = (*cell).min(max);
@@ -156,7 +156,7 @@ pub trait Automaton {
         let max = self.max_state();
         let (h, w) = {
             let grid = self.get_grid();
-            (grid.height, grid.width)
+            (grid.height(), grid.width())
         };
         if y < h && x < w {
             self.get_grid_mut().set(y, x, state.min(max));
@@ -178,7 +178,7 @@ pub trait Automaton {
     /// only the newest row should be counted as population or aged. The default
     /// treats the whole grid as live state.
     fn active_rows(&self) -> (usize, usize) {
-        (0, self.get_grid().height)
+        (0, self.get_grid().height())
     }
 
     /// Index and state of a render-only marker drawn on top of the grid.

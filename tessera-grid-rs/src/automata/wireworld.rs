@@ -35,7 +35,7 @@ impl Wireworld {
     /// circuit; the [`Self::load_clock`] ring is the timing primitive those
     /// circuits are built from.
     fn draw_junction(&mut self) -> Option<(usize, usize)> {
-        let (w, h) = (self.grid.width, self.grid.height);
+        let (w, h) = (self.grid.width(), self.grid.height());
         if w / 2 < JUNCTION_STEM || h < 7 {
             return None;
         }
@@ -59,7 +59,7 @@ impl Wireworld {
     /// other wire cells: a square corner would put a wire cell diagonally next
     /// to the head, which spawns a second signal and shortens the clock.
     fn load_clock(&mut self) {
-        let (w, h) = (self.grid.width, self.grid.height);
+        let (w, h) = (self.grid.width(), self.grid.height());
         let radius = (w.min(h) / 2).saturating_sub(1).min(6);
         if radius == 0 {
             return;
@@ -139,7 +139,7 @@ impl Automaton for Wireworld {
             _ => {}
         }
         let mut rng = rand::rng();
-        for cell in self.grid.cells.iter_mut() {
+        for cell in self.grid.cells_mut().iter_mut() {
             let r: f32 = rng.random();
             *cell = if r < 0.02 {
                 1
@@ -172,7 +172,7 @@ impl Automaton for Wireworld {
     fn randomize(&mut self, seed: u64) {
         use rand::{RngExt, SeedableRng};
         let mut rng = rand::rngs::StdRng::seed_from_u64(seed);
-        let cells: Vec<u8> = (0..self.grid.cells.len())
+        let cells: Vec<u8> = (0..self.grid.cells().len())
             .map(|_| {
                 let r: f32 = rng.random();
                 if r < 0.02 {
@@ -184,7 +184,7 @@ impl Automaton for Wireworld {
                 }
             })
             .collect();
-        self.grid.cells = cells;
+        self.grid.cells_mut().copy_from_slice(&cells);
     }
 }
 
@@ -194,7 +194,7 @@ mod tests {
 
     fn state_count(wire: &Wireworld, state: u8) -> usize {
         wire.grid
-            .cells
+            .cells()
             .iter()
             .filter(|&&cell| cell == state)
             .count()
@@ -204,7 +204,7 @@ mod tests {
     fn the_clock_ring_keeps_one_signal_circulating() {
         let mut wire = Wireworld::new(17, 17);
         wire.load_pattern("Clock");
-        let initial = wire.grid.cells.clone();
+        let initial = wire.grid.cells().to_vec();
         let radius = 6;
         let ring_length = 4 * radius;
 
@@ -217,7 +217,8 @@ mod tests {
             assert_eq!(state_count(&wire, 2), 1, "one tail after step {step}");
         }
         assert_eq!(
-            wire.grid.cells, initial,
+            wire.grid.cells(),
+            initial.as_slice(),
             "the ring returns to its starting state"
         );
     }
@@ -240,7 +241,7 @@ mod junction_tests {
 
     /// True when any cell in the grid is a head.
     fn heads(wire: &Wireworld) -> usize {
-        wire.grid.cells.iter().filter(|&&cell| cell == 1).count()
+        wire.grid.cells().iter().filter(|&&cell| cell == 1).count()
     }
 
     fn ran_into_head(wire: &mut Wireworld, y: usize, x: usize, steps: usize) -> bool {

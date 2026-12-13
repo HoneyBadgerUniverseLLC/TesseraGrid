@@ -11,7 +11,7 @@ impl TesseraGridApp {
         }
         let (gw, gh) = {
             let g = self.sim.grid();
-            (g.width as f32, g.height as f32)
+            (g.width() as f32, g.height() as f32)
         };
         self.cell_size = (cw / gw).min(ch / gh).clamp(1.0, 64.0);
         let total_w = gw * self.cell_size;
@@ -30,7 +30,7 @@ impl TesseraGridApp {
         }
         let (gw, gh) = {
             let g = self.sim.grid();
-            (g.width as f32, g.height as f32)
+            (g.width() as f32, g.height() as f32)
         };
         // Isometric screen extent: width ≈ (gw+gh)*cs/2, height ≈ (gw+gh)*cs/4 + height_margin
         let h_margin = 4.0 * self.iso_height; // state-units × cs/2 × iso_h, simplified
