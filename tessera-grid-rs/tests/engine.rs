@@ -84,18 +84,18 @@ fn undo_restores_automaton_state_that_lives_outside_the_grid() {
     sim.run_steps(6, || false);
     sim.push_undo();
     sim.run_steps(6, || false);
-    let after_later_steps = sim.grid().cells().clone();
+    let after_later_steps = sim.grid().cells().to_vec();
 
     assert!(sim.undo(), "undo should succeed");
     assert_eq!(sim.generation, 6);
-    assert_ne!(sim.grid().cells(), &after_later_steps);
+    assert_ne!(sim.grid().cells(), after_later_steps.as_slice());
 
     // Replaying from the restored state must retrace the same history. This
     // fails if undo restores cells but leaves the ant where it turned next.
     sim.run_steps(6, || false);
     assert_eq!(
         sim.grid().cells(),
-        &after_later_steps,
+        after_later_steps.as_slice(),
         "undo must restore the ant heading as well as the cells"
     );
 }
@@ -309,7 +309,7 @@ fn elementary_rules_fill_a_space_time_diagram() {
     assert!((sim.density() - live as f32 / 64.0).abs() < f32::EPSILON);
 
     // Once the diagram is full it keeps scrolling.
-    let before = sim.grid().cells().clone();
+    let before = sim.grid().cells().to_vec();
     sim.step();
     assert_eq!(&sim.grid().cells()[..31 * 64], &before[64..]);
     assert!(sim.grid().cells().iter().all(|&cell| cell <= 1));
@@ -325,17 +325,21 @@ fn the_elementary_rule_can_change_without_clearing_the_diagram() {
         "Single Cell",
     );
     sim.run_steps(3, || false);
-    let cells = sim.grid().cells().clone();
+    let cells = sim.grid().cells().to_vec();
     assert!(sim.set_rules(&[30], &[]), "elementary rules are settable");
     assert_eq!(sim.rule_string(), "W30");
     assert_eq!(
         sim.grid().cells(),
-        &cells,
+        cells.as_slice(),
         "changing the rule keeps the diagram"
     );
 
     sim.step();
-    assert_ne!(sim.grid().cells(), &cells, "the new rule takes effect");
+    assert_ne!(
+        sim.grid().cells(),
+        cells.as_slice(),
+        "the new rule takes effect"
+    );
 }
 
 #[test]

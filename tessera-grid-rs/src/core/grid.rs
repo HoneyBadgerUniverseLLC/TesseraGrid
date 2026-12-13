@@ -98,11 +98,17 @@ impl Grid {
         self.height
     }
 
-    pub fn cells(&self) -> &Vec<u8> {
+    /// Row-major cell buffer as a slice. The slice length always equals
+    /// `width * height` and cannot be resized through this view, so the grid's
+    /// layout invariant cannot be broken by a caller.
+    pub fn cells(&self) -> &[u8] {
         &self.cells
     }
 
-    pub fn cells_mut(&mut self) -> &mut Vec<u8> {
+    /// Mutable row-major cell buffer as a slice. Callers can change cell
+    /// states in place but cannot grow or shrink the buffer, so the grid's
+    /// `width * height` layout invariant stays intact.
+    pub fn cells_mut(&mut self) -> &mut [u8] {
         &mut self.cells
     }
 

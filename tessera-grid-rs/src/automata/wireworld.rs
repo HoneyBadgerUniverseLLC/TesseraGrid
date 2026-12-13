@@ -184,7 +184,7 @@ impl Automaton for Wireworld {
                 }
             })
             .collect();
-        *self.grid.cells_mut() = cells;
+        self.grid.cells_mut().copy_from_slice(&cells);
     }
 }
 
@@ -204,7 +204,7 @@ mod tests {
     fn the_clock_ring_keeps_one_signal_circulating() {
         let mut wire = Wireworld::new(17, 17);
         wire.load_pattern("Clock");
-        let initial = wire.grid.cells().clone();
+        let initial = wire.grid.cells().to_vec();
         let radius = 6;
         let ring_length = 4 * radius;
 
@@ -218,7 +218,7 @@ mod tests {
         }
         assert_eq!(
             wire.grid.cells(),
-            &initial,
+            initial.as_slice(),
             "the ring returns to its starting state"
         );
     }

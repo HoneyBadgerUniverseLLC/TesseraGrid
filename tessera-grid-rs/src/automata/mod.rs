@@ -77,7 +77,7 @@ pub trait Automaton {
     /// automaton steps from instead, or restoring a snapshot would feed render
     /// artefacts back into the simulation.
     fn state_cells(&self) -> Vec<u8> {
-        self.get_grid().cells().clone()
+        self.get_grid().cells().to_vec()
     }
 
     /// Opaque state that lives outside the grid, captured by undo snapshots.

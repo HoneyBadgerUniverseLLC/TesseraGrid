@@ -296,10 +296,10 @@ mod tests {
             auto.step();
         }
         assert_eq!(auto.row, 3, "rows fill from the top");
-        let before = auto.grid.cells().clone();
+        let before = auto.grid.cells().to_vec();
         auto.step();
         assert_eq!(auto.row, 3, "the newest row stays at the bottom");
-        assert_ne!(auto.grid.cells(), &before);
+        assert_ne!(auto.grid.cells(), before.as_slice());
         assert_eq!(
             &auto.grid.cells()[..2 * 11],
             &before[11..3 * 11],
@@ -314,7 +314,7 @@ mod tests {
         assert_eq!(auto.row, 0);
         assert_eq!(
             auto.grid.cells(),
-            &reference_row(&[0, 0, 0, 0, 1, 0, 0, 0, 0], 30, BoundaryMode::Wrap)
+            reference_row(&[0, 0, 0, 0, 1, 0, 0, 0, 0], 30, BoundaryMode::Wrap).as_slice()
         );
     }
 
@@ -341,11 +341,11 @@ mod tests {
             auto.step();
         }
         let aux = auto.aux_state();
-        let cells = auto.grid.cells().clone();
+        let cells = auto.grid.cells().to_vec();
 
         // What the next generation must look like.
         auto.step();
-        let expected = auto.grid.cells().clone();
+        let expected = auto.grid.cells().to_vec();
 
         // Rewind to the captured state and replay.
         auto.reset();
@@ -353,7 +353,11 @@ mod tests {
         auto.set_aux_state(&aux);
         assert_eq!(auto.row, 4);
         auto.step();
-        assert_eq!(auto.grid.cells(), &expected, "replay must land on row 5");
+        assert_eq!(
+            auto.grid.cells(),
+            expected.as_slice(),
+            "replay must land on row 5"
+        );
     }
 
     #[test]

@@ -349,7 +349,7 @@ impl Simulation {
             || cache.ages.len() != grid.cells().len()
         {
             cache.cells.clear();
-            cache.cells.extend_from_slice(&grid.cells()[..]);
+            cache.cells.extend_from_slice(grid.cells());
             cache.ages.clear();
             cache.ages.extend_from_slice(&self.age_grid);
             cache.revision = self.revision;
@@ -709,7 +709,7 @@ impl Simulation {
             Some((
                 grid.width(),
                 grid.height(),
-                grid.cells().clone(),
+                grid.cells().to_vec(),
                 self.aux_state(),
                 self.active_rows(),
             ))
@@ -1039,7 +1039,7 @@ mod tests {
         s.push_undo();
         s.paint(2, 2, 1);
         s.step();
-        let after_step = s.grid().cells().clone();
+        let after_step = s.grid().cells().to_vec();
         assert_eq!(s.generation, 1);
 
         assert!(s.undo());
@@ -1047,7 +1047,7 @@ mod tests {
         assert_eq!(s.grid().get(2, 2), 0);
 
         assert!(s.redo());
-        assert_eq!(s.grid().cells(), &after_step);
+        assert_eq!(s.grid().cells(), after_step.as_slice());
         assert_eq!(s.generation, 1);
     }
 
@@ -1080,7 +1080,7 @@ mod tests {
     fn timeline_records_generations_and_scrubs_back() {
         let mut s = sim("Conway's Game of Life");
         s.randomize(3);
-        let start = s.grid().cells().clone();
+        let start = s.grid().cells().to_vec();
         for _ in 0..5 {
             s.step();
         }
@@ -1090,7 +1090,7 @@ mod tests {
 
         assert!(s.scrub(0));
         assert_eq!(s.generation, 0);
-        assert_eq!(s.grid().cells(), &start);
+        assert_eq!(s.grid().cells(), start.as_slice());
         assert_eq!(s.timeline_pos(), Some(0));
         assert_eq!(s.timeline_generation(5), Some(5));
 
