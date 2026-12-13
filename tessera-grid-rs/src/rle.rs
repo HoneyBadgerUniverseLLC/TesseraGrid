@@ -56,16 +56,39 @@ pub fn parse(source: &str) -> RlePattern {
 }
 
 /// Parse an RLE document with an explicit cell-expansion cap.
+///
+/// This is the permissive path: comments, headers and the terminating `!` are
+/// optional, unknown characters are skipped with a warning, and zero-length
+/// runs are normalised to one so existing Golly/LifeWiki files keep loading.
 fn parse_with_limit(source: &str, max_cells: usize) -> RlePattern {
+    match parse_document(source, max_cells, false) {
+        Ok(pattern) => pattern,
+        Err(message) => RlePattern {
+            warnings: vec![message],
+            ..RlePattern::default()
+        },
+    }
+}
+
+/// Parse an RLE document, applying the strict rules when `strict` is set.
+///
+/// In strict mode any malformed content (a bad header, an unknown character, a
+/// zero-length run, a dangling count, a missing terminator or trailing content
+/// after the `!`) is an error instead of a warning.
+fn parse_document(source: &str, max_cells: usize, strict: bool) -> Result<RlePattern, String> {
     let mut width = None;
     let mut height = None;
     let mut rule = None;
     let mut body = String::new();
     let mut warnings = Vec::new();
-    let mut warn = |message: String| {
+    let mut warn = |message: String| -> Result<(), String> {
+        if strict {
+            return Err(message);
+        }
         if warnings.len() < 8 {
             warnings.push(message);
         }
+        Ok(())
     };
 
     for line in source.lines() {
@@ -76,22 +99,22 @@ fn parse_with_limit(source: &str, max_cells: usize) -> RlePattern {
         if (line.starts_with('x') || line.starts_with('X')) && line.contains('=') {
             for field in line.split(',') {
                 let Some((key, value)) = field.split_once('=') else {
-                    warn(format!("ignoring malformed header field '{field}'"));
+                    warn(format!("ignoring malformed header field '{field}'"))?;
                     continue;
                 };
                 let value = value.trim();
                 match key.trim().to_ascii_lowercase().as_str() {
                     "x" => match value.parse() {
                         Ok(parsed) => width = Some(parsed),
-                        Err(_) => warn(format!("ignoring unparseable x header '{value}'")),
+                        Err(_) => warn(format!("ignoring unparseable x header '{value}'"))?,
                     },
                     "y" => match value.parse() {
                         Ok(parsed) => height = Some(parsed),
-                        Err(_) => warn(format!("ignoring unparseable y header '{value}'")),
+                        Err(_) => warn(format!("ignoring unparseable y header '{value}'"))?,
                     },
                     "rule" if !value.is_empty() => rule = Some(value.to_owned()),
-                    "rule" => warn("ignoring empty rule header".to_owned()),
-                    other => warn(format!("ignoring unknown header field '{other}'")),
+                    "rule" => warn("ignoring empty rule header".to_owned())?,
+                    other => warn(format!("ignoring unknown header field '{other}'"))?,
                 }
             }
             continue;
@@ -106,8 +129,10 @@ fn parse_with_limit(source: &str, max_cells: usize) -> RlePattern {
     let mut has_count = false;
     let mut truncated = false;
     let mut ignored_tokens = 0usize;
+    let mut terminated = false;
 
-    'document: for ch in body.chars() {
+    let mut chars = body.char_indices();
+    'document: for (_, ch) in chars.by_ref() {
         match ch {
             '0'..='9' => {
                 count = count
@@ -116,7 +141,7 @@ fn parse_with_limit(source: &str, max_cells: usize) -> RlePattern {
                 has_count = true;
             }
             'b' | '.' => {
-                let run = take_count(&mut count, &mut has_count);
+                let run = take_count(&mut count, &mut has_count, strict)?;
                 if run > MAX_RUN {
                     truncated = true;
                     break 'document;
@@ -124,7 +149,7 @@ fn parse_with_limit(source: &str, max_cells: usize) -> RlePattern {
                 x = x.saturating_add(run as i32);
             }
             'o' | 'A'..='X' => {
-                let run = take_count(&mut count, &mut has_count);
+                let run = take_count(&mut count, &mut has_count, strict)?;
                 if run > MAX_RUN {
                     truncated = true;
                     break 'document;
@@ -140,7 +165,7 @@ fn parse_with_limit(source: &str, max_cells: usize) -> RlePattern {
                 }
             }
             '$' => {
-                let run = take_count(&mut count, &mut has_count);
+                let run = take_count(&mut count, &mut has_count, strict)?;
                 if run > MAX_RUN {
                     truncated = true;
                     break 'document;
@@ -148,19 +173,48 @@ fn parse_with_limit(source: &str, max_cells: usize) -> RlePattern {
                 y = y.saturating_add(run as i32);
                 x = 0;
             }
-            '!' => break,
+            '!' => {
+                terminated = true;
+                break 'document;
+            }
             _ => {
+                if strict {
+                    return Err(format!("unknown character '{ch}' in exact-state RLE"));
+                }
                 ignored_tokens += 1;
                 count = 0;
                 has_count = false;
             }
         }
     }
+
+    if strict && truncated {
+        return Err(format!(
+            "RLE is truncated or exceeds the {max_cells}-cell exact-state limit"
+        ));
+    }
+    if strict && has_count {
+        return Err("exact-state RLE ends with an unterminated run count".to_owned());
+    }
+    if strict && !terminated {
+        return Err("exact-state RLE is missing the terminating '!'".to_owned());
+    }
+    let trailing: Vec<char> = chars
+        .filter(|(_, ch)| !ch.is_whitespace())
+        .map(|(_, ch)| ch)
+        .collect();
+    if strict && !trailing.is_empty() {
+        return Err(format!(
+            "exact-state RLE contains '{}' after the terminating '!'",
+            trailing[0]
+        ));
+    }
+
     if ignored_tokens > 0 {
         warn(format!(
             "ignored {ignored_tokens} unknown character{} in the pattern body",
             if ignored_tokens == 1 { "" } else { "s" }
-        ));
+        ))?;
     }
 
     let computed_w = cells
@@ -177,25 +231,25 @@ fn parse_with_limit(source: &str, max_cells: usize) -> RlePattern {
         if declared < computed_w {
             warn(format!(
                 "declared width {declared} is smaller than the {computed_w} columns the body uses"
-            ));
+            ))?;
         }
     }
     if let Some(declared) = height {
         if declared < computed_h {
             warn(format!(
                 "declared height {declared} is smaller than the {computed_h} rows the body uses"
-            ));
+            ))?;
         }
     }
 
-    RlePattern {
+    Ok(RlePattern {
         cells,
         width: width.unwrap_or(computed_w),
         height: height.unwrap_or(computed_h),
         rule,
         truncated,
         warnings,
-    }
+    })
 }
 
 /// Parse an *exact-state* RLE document and reject anything that is not a clean,
@@ -211,16 +265,10 @@ pub fn parse_exact(
     height: usize,
     max_state: u8,
 ) -> Result<RlePattern, String> {
-    let pattern = parse_with_limit(source, MAX_GRID_CELLS);
+    let pattern = parse_document(source, MAX_GRID_CELLS, true)?;
     if pattern.truncated {
         return Err(format!(
             "RLE is truncated or exceeds the {MAX_GRID_CELLS}-cell exact-state limit"
-        ));
-    }
-    if !pattern.warnings.is_empty() {
-        return Err(format!(
-            "invalid exact-state RLE: {}",
-            pattern.warnings.join("; ")
         ));
     }
     if pattern.width != width || pattern.height != height {
@@ -248,12 +296,16 @@ pub fn parse_exact(
 ///
 /// Returns the raw count so callers can reject a run longer than [`MAX_RUN`].
 /// A previous version cast it straight to `i32`, so a large count either
-/// exploded the cell list or (past `i32::MAX`) wrapped negative.
-fn take_count(count: &mut u32, has_count: &mut bool) -> u32 {
+/// exploded the cell list or (past `i32::MAX`) wrapped negative. In strict mode
+/// a zero-length run is malformed and rejected rather than normalised to one.
+fn take_count(count: &mut u32, has_count: &mut bool, strict: bool) -> Result<u32, String> {
     let n = if *has_count { *count } else { 1 };
     *count = 0;
     *has_count = false;
-    n.max(1)
+    if strict && n == 0 {
+        return Err("zero-length run in exact-state RLE".to_owned());
+    }
+    Ok(n.max(1))
 }
 
 /// Encode the grid as *portable* RLE using `rule` in the header.
@@ -275,7 +327,7 @@ pub fn encode(grid: &Grid, rule: &str) -> String {
 /// cells back into a grid of the declared dimensions reproduces the original
 /// state cell-for-cell without losing the spatial offset.
 pub fn encode_exact(grid: &Grid, rule: &str) -> String {
-    encode_region(grid, rule, 0, 0, grid.width, grid.height)
+    encode_region(grid, rule, 0, 0, grid.width(), grid.height())
 }
 
 fn encode_region(
@@ -348,9 +400,9 @@ fn encode_region(
 
 fn bounds(grid: &Grid) -> Option<(usize, usize, usize, usize)> {
     let mut found = false;
-    let (mut x0, mut y0, mut x1, mut y1) = (grid.width, grid.height, 0, 0);
-    for y in 0..grid.height {
-        for x in 0..grid.width {
+    let (mut x0, mut y0, mut x1, mut y1) = (grid.width(), grid.height(), 0, 0);
+    for y in 0..grid.height() {
+        for x in 0..grid.width() {
             if grid.get(y, x) != 0 {
                 found = true;
                 x0 = x0.min(x);
@@ -433,7 +485,7 @@ mod tests {
         for &(x, y, state) in &parsed.cells {
             cells[y as usize * 8 + x as usize] = state;
         }
-        assert_eq!(cells, grid.cells, "cell-for-cell equality");
+        assert_eq!(&cells, grid.cells(), "cell-for-cell equality");
     }
 
     #[test]
@@ -489,6 +541,56 @@ mod tests {
         let bad = "x = 3, y = 3\nboZ$2bo$3o!";
         let err = parse_exact(bad, 3, 3, 1).expect_err("unknown character must fail");
         assert!(err.contains("unknown character"), "{err}");
+    }
+
+    #[test]
+    fn exact_parsing_requires_the_terminator() {
+        let bad = "x = 2, y = 2, rule = B3/S23\nbo$b";
+        let err = parse_exact(bad, 2, 2, 1).expect_err("missing '!' must fail");
+        assert!(err.contains("terminating '!'"), "{err}");
+    }
+
+    #[test]
+    fn exact_parsing_accepts_a_clean_terminated_document() {
+        let good = "x = 2, y = 2, rule = B3/S23\nbo$o!";
+        let pattern = parse_exact(good, 2, 2, 1).expect("strict acceptance");
+        assert_eq!(pattern.cells, vec![(1, 0, 1), (0, 1, 1)]);
+    }
+
+    #[test]
+    fn exact_parsing_rejects_zero_length_runs() {
+        for bad in [
+            "x = 1, y = 1, rule = B3/S23\n0o!",
+            "x = 1, y = 1, rule = B3/S23\n0b!",
+            "x = 1, y = 2, rule = B3/S23\no$0$o!",
+        ] {
+            let err = parse_exact(bad, 1, 1, 1).expect_err("zero-length run must fail");
+            assert!(err.contains("zero-length run"), "{bad}: {err}");
+        }
+    }
+
+    #[test]
+    fn exact_parsing_rejects_trailing_content_after_the_terminator() {
+        let bad = "x = 1, y = 1, rule = B3/S23\no!garbage";
+        let err = parse_exact(bad, 1, 1, 1).expect_err("trailing content must fail");
+        assert!(err.contains("after the terminating '!'"), "{err}");
+    }
+
+    #[test]
+    fn exact_parsing_rejects_a_dangling_run_count() {
+        let bad = "x = 1, y = 1, rule = B3/S23\no$4";
+        let err = parse_exact(bad, 1, 1, 1).expect_err("dangling count must fail");
+        assert!(err.contains("unterminated run count"), "{err}");
+    }
+
+    #[test]
+    fn permissive_parsing_still_accepts_missing_terminators_and_zero_runs() {
+        let unterminated = parse("x = 1, y = 1\nbo");
+        assert_eq!(unterminated.cells, vec![(1, 0, 1)]);
+        assert!(!unterminated.truncated);
+
+        let zero_run = parse("x = 1, y = 1\n0o!");
+        assert_eq!(zero_run.cells, vec![(0, 0, 1)], "zero is normalised to one");
     }
 
     #[test]

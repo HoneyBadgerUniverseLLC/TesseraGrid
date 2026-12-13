@@ -35,7 +35,7 @@ fn time(mut run: impl FnMut()) -> Duration {
 fn filled(width: usize, height: usize) -> Grid {
     let mut grid = Grid::new(width, height);
     let mut state = 0x2545_f491_4f6c_dd1du64;
-    for cell in grid.cells.iter_mut() {
+    for cell in grid.cells_mut().iter_mut() {
         state ^= state << 13;
         state ^= state >> 7;
         state ^= state << 17;

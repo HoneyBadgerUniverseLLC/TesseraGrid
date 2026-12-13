@@ -58,7 +58,7 @@ impl Automaton for BriansBrain {
             return;
         }
         let mut rng = rand::rng();
-        for cell in self.grid.cells.iter_mut() {
+        for cell in self.grid.cells_mut().iter_mut() {
             *cell = u8::from(rng.random::<f32>() < 0.08);
         }
     }
@@ -84,7 +84,7 @@ impl Automaton for BriansBrain {
     fn randomize(&mut self, seed: u64) {
         use rand::{RngExt, SeedableRng};
         let mut rng = rand::rngs::StdRng::seed_from_u64(seed);
-        for cell in self.grid.cells.iter_mut() {
+        for cell in self.grid.cells_mut().iter_mut() {
             *cell = u8::from(rng.random::<f32>() < 0.08);
         }
     }

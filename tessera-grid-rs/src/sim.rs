@@ -191,10 +191,10 @@ impl Simulation {
     ) -> Self {
         let mut automaton = make_automaton(mode, width, height, rules);
         automaton.load_pattern(pattern);
-        let cells = automaton.get_grid().cells.len();
+        let cells = automaton.get_grid().cells().len();
         let (start, end) = automaton.active_rows();
         let grid = automaton.get_grid();
-        let population = grid.cells[start * grid.width..end * grid.width]
+        let population = grid.cells()[start * grid.width()..end * grid.width()]
             .iter()
             .filter(|&&cell| cell != 0)
             .count() as u64;
@@ -243,11 +243,11 @@ impl Simulation {
     }
 
     pub fn width(&self) -> usize {
-        self.grid().width
+        self.grid().width()
     }
 
     pub fn height(&self) -> usize {
-        self.grid().height
+        self.grid().height()
     }
 
     pub fn population(&self) -> u64 {
@@ -266,7 +266,7 @@ impl Simulation {
     /// Cells that determine the next generation, excluding display history.
     pub fn active_cells(&self) -> &[u8] {
         let (start, end) = self.active_rows();
-        &self.grid().cells[start * self.width()..end * self.width()]
+        &self.grid().cells()[start * self.width()..end * self.width()]
     }
 
     pub fn density(&self) -> f32 {
@@ -343,13 +343,13 @@ impl Simulation {
             ages: Vec::new(),
         });
         let grid = self.grid();
-        let (width, height) = (grid.width, grid.height);
+        let (width, height) = (grid.width(), grid.height());
         if cache.revision != self.revision
-            || cache.cells.len() != grid.cells.len()
-            || cache.ages.len() != grid.cells.len()
+            || cache.cells.len() != grid.cells().len()
+            || cache.ages.len() != grid.cells().len()
         {
             cache.cells.clear();
-            cache.cells.extend_from_slice(&grid.cells);
+            cache.cells.extend_from_slice(&grid.cells()[..]);
             cache.ages.clear();
             cache.ages.extend_from_slice(&self.age_grid);
             cache.revision = self.revision;
@@ -396,11 +396,8 @@ impl Simulation {
 
     /// A standalone grid with markers applied, for image export.
     pub fn display_grid(&self) -> Grid {
-        Grid {
-            cells: self.display_cells(),
-            width: self.width(),
-            height: self.height(),
-        }
+        Grid::from_cells(self.width(), self.height(), self.display_cells())
+            .expect("display cell count matches the grid dimensions")
     }
 
     /// Canonical state, excluding render-only markers.
@@ -517,7 +514,7 @@ impl Simulation {
         let grid = self.automaton.get_grid();
         self.cycles.observe_with_aux(
             self.generation,
-            &grid.cells[start * grid.width..end * grid.width],
+            &grid.cells()[start * grid.width()..end * grid.width()],
             &self.automaton.evolution_aux_state(),
         );
     }
@@ -533,7 +530,7 @@ impl Simulation {
             ..
         } = self;
         let grid = automaton.get_grid();
-        let cells = &grid.cells;
+        let cells = grid.cells();
         if age_grid.len() != cells.len() {
             *age_grid = vec![0; cells.len()];
         }
@@ -541,8 +538,8 @@ impl Simulation {
         // Space-time diagrams keep finished generations in the grid; only the
         // active rows count towards the population and carry an age.
         let (start, end) = automaton.active_rows();
-        let active_start = start.saturating_mul(grid.width);
-        let active_end = end.saturating_mul(grid.width);
+        let active_start = start.saturating_mul(grid.width());
+        let active_end = end.saturating_mul(grid.width());
         let age_one = |((index, age), &state): ((usize, &mut u32), &u8)| {
             if index < active_start || index >= active_end || state == 0 {
                 *age = 0;
@@ -594,7 +591,7 @@ impl Simulation {
 
     pub fn paint(&mut self, y: usize, x: usize, state: u8) {
         let grid = self.automaton.get_grid();
-        if y >= grid.height || x >= grid.width {
+        if y >= grid.height() || x >= grid.width() {
             return;
         }
         let before = grid.get(y, x);
@@ -636,7 +633,7 @@ impl Simulation {
     /// Every path that replaces the whole grid goes through here so no derived
     /// buffer (ages, chart, frames, timeline, population) can be forgotten.
     fn reset_derived_state(&mut self) {
-        self.age_grid = vec![0; self.grid().cells.len()];
+        self.age_grid = vec![0; self.grid().cells().len()];
         self.pop_history.clear();
         self.frame_buffer.clear();
         self.frame_bytes = 0;
@@ -710,9 +707,9 @@ impl Simulation {
         let old = if preserve {
             let grid = self.grid();
             Some((
-                grid.width,
-                grid.height,
-                grid.cells.clone(),
+                grid.width(),
+                grid.height(),
+                grid.cells().clone(),
                 self.aux_state(),
                 self.active_rows(),
             ))
@@ -794,7 +791,7 @@ impl Simulation {
         aux: &[u8],
         generation: u64,
     ) -> Result<(), String> {
-        if cells.len() != self.grid().cells.len() {
+        if cells.len() != self.grid().cells().len() {
             return Err("cell count does not match the grid dimensions".to_owned());
         }
         if cells.iter().any(|&cell| cell > self.max_state()) {
@@ -944,7 +941,7 @@ impl DamageExperiment {
             target,
             elapsed: 0,
             initial_generation: source.generation,
-            initial_hash: analysis::state_hash(&source.grid().cells)
+            initial_hash: analysis::state_hash(source.grid().cells())
                 ^ analysis::state_hash(&source.aux_state()).rotate_left(17),
         })
     }
@@ -1030,9 +1027,9 @@ mod tests {
         let mut b = sim("Conway's Game of Life");
         a.randomize(7);
         b.randomize(7);
-        assert_eq!(a.grid().cells, b.grid().cells);
+        assert_eq!(a.grid().cells(), b.grid().cells());
         b.randomize(8);
-        assert_ne!(a.grid().cells, b.grid().cells);
+        assert_ne!(a.grid().cells(), b.grid().cells());
     }
 
     #[test]
@@ -1042,7 +1039,7 @@ mod tests {
         s.push_undo();
         s.paint(2, 2, 1);
         s.step();
-        let after_step = s.grid().cells.clone();
+        let after_step = s.grid().cells().clone();
         assert_eq!(s.generation, 1);
 
         assert!(s.undo());
@@ -1050,7 +1047,7 @@ mod tests {
         assert_eq!(s.grid().get(2, 2), 0);
 
         assert!(s.redo());
-        assert_eq!(s.grid().cells, after_step);
+        assert_eq!(s.grid().cells(), &after_step);
         assert_eq!(s.generation, 1);
     }
 
@@ -1064,8 +1061,8 @@ mod tests {
             RuleSpec::new(BoundaryMode::Wrap, &[3], &[2, 3]),
             true,
         );
-        assert_eq!(s.grid().width, 30);
-        assert_eq!(s.grid().height, 30);
+        assert_eq!(s.grid().width(), 30);
+        assert_eq!(s.grid().height(), 30);
         assert_eq!(s.grid().get(1, 1), 1);
         assert_eq!(s.generation, 0);
     }
@@ -1083,7 +1080,7 @@ mod tests {
     fn timeline_records_generations_and_scrubs_back() {
         let mut s = sim("Conway's Game of Life");
         s.randomize(3);
-        let start = s.grid().cells.clone();
+        let start = s.grid().cells().clone();
         for _ in 0..5 {
             s.step();
         }
@@ -1093,7 +1090,7 @@ mod tests {
 
         assert!(s.scrub(0));
         assert_eq!(s.generation, 0);
-        assert_eq!(s.grid().cells, start);
+        assert_eq!(s.grid().cells(), &start);
         assert_eq!(s.timeline_pos(), Some(0));
         assert_eq!(s.timeline_generation(5), Some(5));
 

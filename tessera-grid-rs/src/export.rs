@@ -85,11 +85,11 @@ fn temp_sibling(path: &Path) -> PathBuf {
 
 /// Export the grid as a PNG file at `path`.
 pub fn export_png(grid: &Grid, cell_size: u32, path: &Path) -> Result<(), String> {
-    let (w, h) = export_dimensions(grid.width, grid.height, cell_size)?;
+    let (w, h) = export_dimensions(grid.width(), grid.height(), cell_size)?;
     let mut img: ImageBuffer<Rgb<u8>, Vec<u8>> = ImageBuffer::new(w, h);
 
-    for gy in 0..grid.height {
-        for gx in 0..grid.width {
+    for gy in 0..grid.height() {
+        for gx in 0..grid.width() {
             let color = cell_color_rgb(grid.get(gy, gx));
             let rgb = Rgb(color);
             let px = (gx as u32) * cell_size;

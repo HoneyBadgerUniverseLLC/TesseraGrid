@@ -34,6 +34,13 @@ pub const MAX_STATE_BYTES: u64 = 128 * 1024 * 1024;
 
 static TEMP_COUNTER: AtomicU64 = AtomicU64::new(0);
 
+/// Maximum attempts to find a free temporary-file name before giving up.
+///
+/// The names include a process-wide counter, so a collision only happens when
+/// a stale temporary file from a previous run is left behind. A handful of
+/// retries is always enough in practice; the bound just keeps the loop finite.
+const MAX_TEMP_ATTEMPTS: u32 = 16;
+
 /// A unique temporary-file name next to `path`.
 ///
 /// The temporary file lives in the same directory as the destination so the
@@ -49,26 +56,55 @@ fn temp_sibling(path: &Path) -> PathBuf {
     path.with_file_name(format!(".{name}.tmp-{pid}-{counter}"))
 }
 
+/// Open a new temporary file, failing rather than overwriting anything that
+/// already exists at that path.
+fn open_temp_exclusive(path: &Path) -> std::io::Result<File> {
+    std::fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(path)
+}
+
 /// Write `data` to `path`, replacing any existing file atomically.
 ///
 /// The parent directory must already exist (callers that need it create it
-/// first). On any failure the temporary file is removed and an existing
-/// destination is left untouched. Best-effort directory sync follows the
-/// rename on POSIX so the replacement itself is durable; Windows does not
+/// first). The temporary file is opened with exclusive creation, so a stale
+/// file or a racing writer can never be overwritten: collisions move on to the
+/// next unique name. On any failure the temporary file is removed and an
+/// existing destination is left untouched. Best-effort directory sync follows
+/// the rename on POSIX so the replacement itself is durable; Windows does not
 /// support opening a directory as a file, so that step is skipped there.
 pub fn write_atomic(path: &Path, data: &[u8]) -> Result<(), String> {
-    let tmp = temp_sibling(path);
     let result = (|| -> std::io::Result<()> {
-        let mut file = File::create(&tmp)?;
-        file.write_all(data)?;
-        file.sync_all()?;
-        drop(file);
-        std::fs::rename(&tmp, path)?;
-        Ok(())
+        for _ in 0..MAX_TEMP_ATTEMPTS {
+            let candidate = temp_sibling(path);
+            let mut file = match open_temp_exclusive(&candidate) {
+                Ok(file) => file,
+                Err(err) if err.kind() == std::io::ErrorKind::AlreadyExists => continue,
+                Err(err) => return Err(err),
+            };
+            let write_result = (|| -> std::io::Result<()> {
+                file.write_all(data)?;
+                file.sync_all()
+            })();
+            drop(file);
+            if let Err(err) = write_result {
+                let _ = std::fs::remove_file(&candidate);
+                return Err(err);
+            }
+            if let Err(err) = std::fs::rename(&candidate, path) {
+                let _ = std::fs::remove_file(&candidate);
+                return Err(err);
+            }
+            return Ok(());
+        }
+        Err(std::io::Error::new(
+            std::io::ErrorKind::AlreadyExists,
+            "could not allocate a unique temporary file",
+        ))
     })();
 
     if let Err(err) = result {
-        let _ = std::fs::remove_file(&tmp);
         return Err(format!("cannot write {}: {err}", path.display()));
     }
 
@@ -158,6 +194,37 @@ mod tests {
             leftovers.is_empty(),
             "no temporary files left: {leftovers:?}"
         );
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn temp_files_are_opened_exclusively() {
+        let dir = scratch_dir("exclusive");
+        let path = dir.join("config.json");
+        std::fs::write(&path, b"existing").unwrap();
+        let err = open_temp_exclusive(&path).expect_err("an existing file must be rejected");
+        assert_eq!(err.kind(), std::io::ErrorKind::AlreadyExists);
+        assert_eq!(
+            std::fs::read(&path).unwrap(),
+            b"existing",
+            "exclusive open must not truncate the existing file"
+        );
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_stale_temp_file_is_never_overwritten() {
+        let dir = scratch_dir("stale-temp");
+        let path = dir.join("config.json");
+        let stale = temp_sibling(&path);
+        std::fs::write(&stale, b"stale").unwrap();
+        write_atomic(&path, b"fresh").expect("write succeeds");
+        assert_eq!(
+            std::fs::read(&stale).unwrap(),
+            b"stale",
+            "a pre-existing temporary file is left untouched"
+        );
+        assert_eq!(std::fs::read(&path).unwrap(), b"fresh");
         let _ = std::fs::remove_dir_all(&dir);
     }
 

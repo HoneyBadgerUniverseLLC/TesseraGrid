@@ -84,18 +84,18 @@ fn undo_restores_automaton_state_that_lives_outside_the_grid() {
     sim.run_steps(6, || false);
     sim.push_undo();
     sim.run_steps(6, || false);
-    let after_later_steps = sim.grid().cells.clone();
+    let after_later_steps = sim.grid().cells().clone();
 
     assert!(sim.undo(), "undo should succeed");
     assert_eq!(sim.generation, 6);
-    assert_ne!(sim.grid().cells, after_later_steps);
+    assert_ne!(sim.grid().cells(), &after_later_steps);
 
     // Replaying from the restored state must retrace the same history. This
     // fails if undo restores cells but leaves the ant where it turned next.
     sim.run_steps(6, || false);
     assert_eq!(
-        sim.grid().cells,
-        after_later_steps,
+        sim.grid().cells(),
+        &after_later_steps,
         "undo must restore the ant heading as well as the cells"
     );
 }
@@ -110,7 +110,7 @@ fn the_ant_marker_is_always_a_single_cell() {
         let markers = display.iter().filter(|&&state| state == 2).count();
         assert_eq!(markers, 1, "exactly one cell should carry the ant marker");
         assert!(
-            sim.grid().cells.iter().all(|&state| state <= 1),
+            sim.grid().cells().iter().all(|&state| state <= 1),
             "the simulation grid must never store the marker"
         );
     }
@@ -213,7 +213,7 @@ fn out_of_range_cells_are_clamped_before_stepping() {
     sim.set_cells(&[2u8; 64]);
     sim.step();
     assert!(
-        sim.grid().cells.iter().all(|&state| state <= 1),
+        sim.grid().cells().iter().all(|&state| state <= 1),
         "clamping must keep the grid binary"
     );
 
@@ -226,7 +226,7 @@ fn out_of_range_cells_are_clamped_before_stepping() {
     );
     wire.set_cells(&[9u8; 36]);
     wire.step();
-    assert!(wire.grid().cells.iter().all(|&state| state <= 3));
+    assert!(wire.grid().cells().iter().all(|&state| state <= 3));
 }
 
 #[test]
@@ -280,7 +280,7 @@ fn render_frames_carry_the_marker_but_not_the_grid() {
     let frame = sim.take_render_frame();
     let markers = frame.cells.iter().filter(|&&state| state == 2).count();
     assert_eq!(markers, 1, "the canvas still draws the ant");
-    assert!(sim.grid().cells.iter().all(|&state| state <= 1));
+    assert!(sim.grid().cells().iter().all(|&state| state <= 1));
     sim.return_render_frame(frame);
 
     // An unchanged grid reuses the buffer contents instead of copying again.
@@ -302,17 +302,17 @@ fn elementary_rules_fill_a_space_time_diagram() {
     assert_eq!(sim.automaton_name(), "Elementary 1D");
 
     sim.run_steps(31, || false);
-    let frontier = &sim.grid().cells[31 * 64..32 * 64];
+    let frontier = &sim.grid().cells()[31 * 64..32 * 64];
     let live = frontier.iter().filter(|&&cell| cell > 0).count() as u64;
     assert!(live > 0, "rule 110 keeps producing cells");
     assert_eq!(sim.population(), live, "only the newest row is population");
     assert!((sim.density() - live as f32 / 64.0).abs() < f32::EPSILON);
 
     // Once the diagram is full it keeps scrolling.
-    let before = sim.grid().cells.clone();
+    let before = sim.grid().cells().clone();
     sim.step();
-    assert_eq!(&sim.grid().cells[..31 * 64], &before[64..]);
-    assert!(sim.grid().cells.iter().all(|&cell| cell <= 1));
+    assert_eq!(&sim.grid().cells()[..31 * 64], &before[64..]);
+    assert!(sim.grid().cells().iter().all(|&cell| cell <= 1));
 }
 
 #[test]
@@ -325,17 +325,17 @@ fn the_elementary_rule_can_change_without_clearing_the_diagram() {
         "Single Cell",
     );
     sim.run_steps(3, || false);
-    let cells = sim.grid().cells.clone();
+    let cells = sim.grid().cells().clone();
     assert!(sim.set_rules(&[30], &[]), "elementary rules are settable");
     assert_eq!(sim.rule_string(), "W30");
     assert_eq!(
-        sim.grid().cells,
-        cells,
+        sim.grid().cells(),
+        &cells,
         "changing the rule keeps the diagram"
     );
 
     sim.step();
-    assert_ne!(sim.grid().cells, cells, "the new rule takes effect");
+    assert_ne!(sim.grid().cells(), &cells, "the new rule takes effect");
 }
 
 #[test]

@@ -137,11 +137,8 @@ impl TesseraGridApp {
 
     fn capture_library_entry(&self) -> Result<LibraryEntry, String> {
         let canonical = self.sim.state_cells();
-        let grid = crate::core::Grid {
-            cells: canonical,
-            width: self.sim.width(),
-            height: self.sim.height(),
-        };
+        let grid = crate::core::Grid::from_cells(self.sim.width(), self.sim.height(), canonical)
+            .expect("canonical cell count matches the grid dimensions");
         Ok(LibraryEntry {
             name: String::new(),
             automaton: self.sim.mode().to_owned(),

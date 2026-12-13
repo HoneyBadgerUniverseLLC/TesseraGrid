@@ -97,8 +97,8 @@ impl Automaton for ImmigrationGame {
 
     fn load_pattern(&mut self, pattern: &str) {
         self.grid.clear();
-        let w = self.grid.width;
-        let h = self.grid.height;
+        let w = self.grid.width();
+        let h = self.grid.height();
         let cx = (w / 2) as i32;
         let cy = (h / 2) as i32;
 
@@ -122,7 +122,7 @@ impl Automaton for ImmigrationGame {
             }
             _ => {
                 let mut rng = rand::rng();
-                for cell in self.grid.cells.iter_mut() {
+                for cell in self.grid.cells_mut().iter_mut() {
                     if rng.random::<f32>() < 0.15 {
                         *cell = rng.random_range(1..=3);
                     }
