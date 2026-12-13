@@ -4,6 +4,15 @@ All notable changes to Tessera Grid are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [6.6.1] - 2026-12-12
+
+- Enforce grid dimensions and buffer invariants through checked construction and slice accessors.
+- Strengthen exact-state RLE validation while retaining permissive pattern import.
+- Use exclusive temporary-file creation for atomic saves.
+- Extend regression tests for grid, parser and persistence behavior.
+
+This is a desktop maintenance release; individual platform ports retain their own qualification requirements.
+
 ## [6.6.0] - 2026-12-10
 
 - Consolidate platform ports in the canonical repository.
