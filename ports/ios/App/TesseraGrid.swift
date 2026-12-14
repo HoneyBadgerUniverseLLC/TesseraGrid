@@ -44,7 +44,7 @@ struct GridScreen: View {
             Text(hasLife ? (running ? "Simulation running" : "Tap Run to start.") : "Empty grid. Draw cells or tap Run for a glider.").font(.footnote).foregroundStyle(.secondary)
             HStack { Text("Speed"); Slider(value: $speed, in: 0.03...0.8).accessibilityLabel("Step interval") }
             VStack(spacing: 3) {
-                Text("Honey Badger Universe LLC").font(.footnote.weight(.semibold))
+                Text("By James Temple").font(.footnote.weight(.semibold))
                 Text("Open source • MIT License").font(.caption2)
             }.foregroundStyle(.secondary).multilineTextAlignment(.center).accessibilityElement(children: .combine)
         }.padding().task(id: running) { while running && !Task.isCancelled { try? await Task.sleep(for: .seconds(speed)); if running && !Task.isCancelled { step() } } }.onChange(of: phase) { _, p in if p != .active { running = false } }

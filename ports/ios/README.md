@@ -1,8 +1,8 @@
 # TesseraGrid for iOS
 
-Native SwiftUI interface using the shared Rust Conway engine. MIT licensed; Honey Badger Universe LLC.
+Native SwiftUI interface using the shared Rust Conway engine. Developed by James Temple. MIT licensed; copyright remains with Honey Badger Universe LLC.
 
-Alpha 0.1.1: iPhone installation and initial simulation verified on an iPhone 17 Pro. Default glider, touch editing, run/pause, step, clear, random seed, speed control, app icon and LLC branding. Other models are not yet implemented in this alpha.
+Alpha 0.1.1: iPhone installation and initial simulation verified on an iPhone 17 Pro. Default glider, touch editing, run/pause, step, clear, random seed, speed control, app icon and James Temple attribution. Other models are not yet implemented in this alpha.
 
 ## Build on Apple Silicon
 
