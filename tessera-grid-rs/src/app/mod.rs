@@ -8,6 +8,7 @@ mod analysis;
 mod canvas;
 mod config;
 mod dialogs;
+mod explorer;
 mod input;
 mod io;
 mod menu_bar;
@@ -147,6 +148,7 @@ pub struct TesseraGridApp {
     compare_steps: u32,
 
     // ── Help & gallery modals ────────────────────────────────────────────────
+    explorer: explorer::Explorer,
     show_help: bool,
     show_gallery: bool,
     show_about: bool,
@@ -290,6 +292,7 @@ impl TesseraGridApp {
             compare_rule_input: "B3/S23".to_owned(),
             compare_boundary: BoundaryMode::Wrap,
             compare_steps: 100,
+            explorer: Default::default(),
             show_help: false,
             show_gallery: false,
             show_about: false,

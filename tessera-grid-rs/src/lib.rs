@@ -13,6 +13,7 @@ pub mod cli;
 pub mod comparison;
 pub mod core;
 pub mod experiment;
+pub mod explorer;
 pub mod export;
 pub mod guided;
 pub mod library;

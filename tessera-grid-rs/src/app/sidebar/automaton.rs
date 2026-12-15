@@ -9,6 +9,10 @@ impl TesseraGridApp {
             egui::CollapsingHeader::new("Automaton")
                 .default_open(true)
                 .show(ui, |ui| {
+                    if ui.button("Rule Explorer…").clicked() {
+                        self.running = false;
+                        self.explorer.open = true;
+                    }
                     // Mode
                     ui.label("Mode:");
                     let old_mode = self.selected_mode.clone();

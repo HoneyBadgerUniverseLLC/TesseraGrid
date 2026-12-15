@@ -3,7 +3,7 @@ use super::*;
 impl TesseraGridApp {
     pub(super) fn handle_keyboard(&mut self, ctx: &egui::Context) {
         // Text fields own the keyboard while focused (e.g. the custom rule input).
-        if ctx.egui_wants_keyboard_input() {
+        if self.explorer.open || ctx.egui_wants_keyboard_input() {
             return;
         }
         // Space would also activate a focused button, so let the widget win.

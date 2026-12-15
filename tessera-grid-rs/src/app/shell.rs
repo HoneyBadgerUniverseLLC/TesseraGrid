@@ -74,6 +74,7 @@ impl eframe::App for TesseraGridApp {
         self.ui_gallery(&ctx);
         self.ui_editor(&ctx);
         self.ui_analysis(&ctx);
+        self.ui_explorer(&ctx);
         self.ui_about(&ctx);
         self.ui_guides(&ctx);
         self.ui_library(&ctx);

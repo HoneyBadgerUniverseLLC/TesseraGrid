@@ -48,6 +48,11 @@ impl TesseraGridApp {
             });
 
             ui.menu_button("Simulation", |ui| {
+                if ui.button("Rule Explorer…").clicked() {
+                    self.running = false;
+                    self.explorer.open = true;
+                    ui.close();
+                }
                 let label = if self.running { "Pause" } else { "Play" };
                 if ui.button(label).clicked() {
                     self.running = !self.running;
