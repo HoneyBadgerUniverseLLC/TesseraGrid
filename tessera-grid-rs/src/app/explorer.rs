@@ -262,8 +262,10 @@ mod tests {
         for _ in 0..2 {
             app.explorer.tick = None;
             app.explorer.playing = true;
-            let result = ctx.run_ui(Default::default(), |ui| app.ui_explorer(ui.ctx()));
+            let mut result = ctx.run_ui(Default::default(), |ui| app.ui_explorer(ui.ctx()));
             assert!(!result.shapes.is_empty());
+            // Headless UI test: deliberately discard renderer texture updates.
+            result.textures_delta.clear();
         }
         assert_eq!(app.explorer.message, "Period 2 · matches generation 0");
         assert!(!app.explorer.playing);
