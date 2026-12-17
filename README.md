@@ -20,11 +20,32 @@ Try [Rule Explorer](docs/rule-explorer.md) in this development build. Choose Col
 
 Phase 1 (December 16, 2026) compared the desktop Rust simulation engine and Rule Explorer with Golly 3.3, using exact cell states from independent Apple Silicon and Linux x86-64 reference builds.
 
-- 10 experiments, 145 reference frames and 836,352 cell-state comparisons: no discrepancies.
-- Tested Conway's Life, HighLife, Seeds and multistate rules on toroidal and fixed-dead boundaries.
-- All 254 desktop tests passed; reference fixtures and reproducible generation scripts are included.
+**836,352 exact cell-state comparisons against Golly — zero discrepancies.**
 
-These results establish agreement for the tested conditions, not universal equivalence or validation of every platform. See [the full Golly validation report](docs/golly-validation.md) for the method, results, provenance, reproduction steps and limitations.
+| Engine | Cell-state comparisons | Discrepancies |
+| --- | ---: | ---: |
+| Main Simulation (built-in and Custom Rules) | 562,176 | 0 |
+| Rule Explorer | 274,176 | 0 |
+| **Total** | **836,352** | **0** |
+
+The reference dataset contains 145 complete 48 × 48 frames (334,080 oracle cell states) across 10 experiments. The tests cover Conway's Life, HighLife, Seeds and multistate rules; fixed-dead boundaries were tested for Conway's Life in Main Simulation, while Rule Explorer uses toroidal boundaries. All 254 desktop tests passed at the Phase 1 baseline.
+
+These results establish agreement for the tested conditions, not universal equivalence or validation of every platform.
+
+### Reproduce the results
+
+- [Full validation report](docs/golly-validation.md) — method, provenance, results and limitations.
+- [Reference fixtures](tessera-grid-rs/tests/fixtures/golly-vectors.json) and [Golly vector generator](scripts/generate_golly_vectors.py).
+- [Rust regression tests](tessera-grid-rs/tests/golly_reference.rs).
+
+Run the checked-in reference tests from the repository root:
+
+```sh
+cd tessera-grid-rs
+cargo test --locked --test golly_reference -- --nocapture
+```
+
+No Golly installation is needed to run the stored-fixture tests. The report explains how to regenerate and verify the independent reference data.
 
 ## Experimental Windows CE port
 
