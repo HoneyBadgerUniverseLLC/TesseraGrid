@@ -12,6 +12,8 @@ A cellular automata simulator for exploring Conway's Game of Life and other rule
 
 [Downloads](https://github.com/HoneyBadgerUniverseLLC/TesseraGrid/releases) | [User guide](docs/user-guide.md) | [CLI](docs/cli.md) | [Experiments](docs/experiments.md) | [Platform ports](ports/) | [MIT license](LICENSE)
 
+For Apple platforms, see [TesseraGrid Lab](https://github.com/James-HoneyBadger/Tessera_Grid_Apple). [Tessera Bloom](https://github.com/James-HoneyBadger/Tessera_Bloom) is a separate casual living-pattern garden, not the scientific edition. See the [project directory](https://github.com/HoneyBadgerUniverseLLC/.github/blob/main/PROJECTS.md) for standalone retro ports.
+
 ## Rule Explorer preview
 
 Try [Rule Explorer](docs/rule-explorer.md) in this development build. Choose Collision, run until the board repeats, then rewind to see how two gliders settle into a block. Share a rule code or copy a board as RLE.
