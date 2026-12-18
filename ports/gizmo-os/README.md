@@ -99,7 +99,7 @@ drawing protocol. These do not replace physical VGA testing.
 - [TesseraGrid Debian GNU/Hurd](../debian-gnu-hurd/)
 
 The implementation originated in GizmoOS's native application tree.
-This repository retains its GPLv3 license. Wireless interoperation,
+The original application source is available under [MIT](LICENSE); earlier GPLv3 grants remain valid under [LICENSE-GPL-3.0](LICENSE-GPL-3.0). See [NOTICE.md](NOTICE.md) for the separate SDK and combined-build terms. Wireless interoperation,
 mouse and gamepad support are future work, not current features.
 
 Part of the [Honey Badger Universe workshop](https://github.com/James-HoneyBadger/James-HoneyBadger#philosophy--open-source-commitment). Built for curiosity; shared for anyone interested.
