@@ -34,6 +34,8 @@ The reference dataset contains 145 complete 48 × 48 frames (334,080 oracle cell
 
 These results establish agreement for the tested conditions, not universal equivalence or validation of every platform.
 
+Phase 2 (December 18, 2026) adds **869,410 exact cell-state comparisons with zero discrepancies**, using rectangular Golly cases, literal finite B0 trajectories (with complementary-rule Golly cross-checks for wrap), and exhaustive binary states on every 1–3 × 1–3 board across wrap, fixed and reflecting boundaries. The combined total is 1,705,762 comparisons. The added evidence is not entirely Golly-derived; see the [Phase 2 report](docs/golly-validation-phase2.md) for the separate oracle counts and limitations.
+
 ### Reproduce the results
 
 - [Full validation report](docs/golly-validation.md) — method, provenance, results and limitations.
