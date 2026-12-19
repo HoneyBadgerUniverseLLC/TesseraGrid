@@ -16,7 +16,7 @@ For Apple platforms, see [TesseraGrid Lab](https://github.com/James-HoneyBadger/
 
 ## Rule Explorer preview
 
-Try [Rule Explorer](docs/rule-explorer.md) in this development build. Choose Collision, run until the board repeats, then rewind to see how two gliders settle into a block. Share a rule code or copy a board as RLE.
+Try [Rule Explorer](docs/rule-explorer.md) in the desktop app. Choose Collision, run until the board repeats, then rewind to see how two gliders settle into a block. Share a rule code or copy a board as RLE.
 
 ## Scientific validation
 
