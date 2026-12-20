@@ -52,6 +52,7 @@ const elements = {
   step: document.querySelector("#step"),
   reset: document.querySelector("#reset"),
   speed: document.querySelector("#speed-select"),
+  repeat: document.querySelector("#repeat-stop"),
   status: document.querySelector("#status"),
   error: document.querySelector("#error"),
   canvas: document.querySelector("#grid-canvas"),
@@ -74,7 +75,8 @@ function setStatus() {
   const pattern = elements.pattern.value;
   const generation = sim.generation.toString();
   const state = playing ? "Playing" : "Paused";
-  elements.status.innerHTML = `Generation <strong>${generation}</strong> · ${mode} · ${pattern} · ${state}`;
+  elements.status.textContent = `Generation ${generation} · ${mode} · ${pattern} · ${state}`;
+  if (sim.repeat_result) elements.status.textContent += ` · ${sim.repeat_result}`;
 }
 
 function replaceSim(next) {
@@ -83,6 +85,7 @@ function replaceSim(next) {
     sim = null;
   }
   sim = next;
+  sim.set_repeat_enabled(elements.repeat.checked);
 }
 
 function populateModes() {
@@ -155,6 +158,7 @@ function tick() {
   if (playing && document.visibilityState === "visible" && sim) {
     const steps = Number(elements.speed.value) || 1;
     sim.step(steps);
+    if (sim.repeat_result) setPlaying(false);
     draw();
     setStatus();
   }
@@ -167,6 +171,13 @@ function setPlaying(next) {
   elements.play.setAttribute("aria-pressed", String(playing));
   setStatus();
 }
+
+elements.repeat.addEventListener("change", () => {
+  if (!sim) return;
+  setPlaying(false);
+  sim.set_repeat_enabled(elements.repeat.checked);
+  setStatus();
+});
 
 elements.play.addEventListener("click", () => {
   if (!sim) return;

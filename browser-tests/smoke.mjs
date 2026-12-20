@@ -64,6 +64,19 @@ try {
   const reset = await page.textContent("#status");
   assert(reset.includes("Generation 0"), `reset returns to 0: ${reset}`);
 
+  // Repeat detection stops a translating glider on the exact fourth generation.
+  await page.selectOption("#pattern-select", "Blinker");
+  await page.selectOption("#pattern-select", "Glider");
+  await page.check("#repeat-stop");
+  await page.click("#play-toggle");
+  await page.waitForFunction(() => {
+    const status = document.querySelector("#status").textContent;
+    return status.includes("Period 4") && status.includes("shift (+1,+1)") && status.includes("Paused");
+  }, null, { timeout: 5000 });
+  const motion = await page.textContent("#status");
+  assert(motion.includes("Generation 4"), `motion stops at generation 4: ${motion}`);
+  await page.uncheck("#repeat-stop");
+
   // Switching mode repopulates patterns and keeps working.
   await page.selectOption("#mode-select", "Wireworld");
   await page.waitForTimeout(100);

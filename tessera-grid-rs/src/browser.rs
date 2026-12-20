@@ -7,6 +7,7 @@
 
 use crate::core::BoundaryMode;
 use crate::sim::{RuleSpec, Simulation};
+use std::collections::VecDeque;
 use wasm_bindgen::prelude::*;
 
 /// Grid side allowed in the browser preview. Small enough for a serial step on
@@ -16,6 +17,61 @@ pub const BROWSER_MAX_SIDE: usize = 128;
 
 /// Steps a single `step` call may perform, bounding work per animation frame.
 const MAX_STEPS_PER_CALL: u32 = 32;
+// A bounded compact browser profile: 16 prior complete canonical boards.
+const REPEAT_DEPTH: usize = 16;
+const REPEAT_MAX_STEPS: u32 = 4;
+struct RepeatFrame {
+    generation: u64,
+    cells: Vec<u8>,
+    aux: Vec<u8>,
+    population: usize,
+}
+impl RepeatFrame {
+    fn capture(sim: &Simulation) -> Self {
+        let cells = sim.state_cells();
+        let population = cells.iter().filter(|&&c| c != 0).count();
+        Self {
+            generation: sim.generation,
+            cells,
+            aux: sim.aux_state(),
+            population,
+        }
+    }
+    fn shift_from(&self, prior: &Self, w: usize, h: usize, motion: bool) -> Option<(i32, i32)> {
+        if self.population != prior.population || self.aux != prior.aux {
+            return None;
+        }
+        if self.cells == prior.cells {
+            return Some((0, 0));
+        }
+        if !motion {
+            return None;
+        }
+        // Prefer shortest squared displacement, then signed x and y.
+        const SHIFTS: [(i32, i32); 8] = [
+            (-1, 0),
+            (0, -1),
+            (0, 1),
+            (1, 0),
+            (-1, -1),
+            (-1, 1),
+            (1, -1),
+            (1, 1),
+        ];
+        for (dx, dy) in SHIFTS {
+            if (0..h).all(|y| {
+                (0..w).all(|x| {
+                    let sx = (x as i32 - dx).rem_euclid(w as i32) as usize;
+                    let sy = (y as i32 - dy).rem_euclid(h as i32) as usize;
+                    self.cells[y * w + x] == prior.cells[sy * w + sx]
+                })
+            }) {
+                return Some((dx, dy));
+            }
+        }
+        None
+    }
+}
 
 /// Modes exposed to the browser. Each one is covered by the parity tests.
 pub const BROWSER_MODES: &[&str] = &["Conway's Game of Life", "Langton's Ant", "Wireworld"];
@@ -23,6 +79,8 @@ pub const BROWSER_MODES: &[&str] = &["Conway's Game of Life", "Langton's Ant", "
 #[wasm_bindgen]
 pub struct BrowserSimulation {
     sim: Simulation,
+    repeat: Option<VecDeque<RepeatFrame>>,
+    repeat_result: String,
 }
 
 #[wasm_bindgen]
@@ -57,7 +115,11 @@ impl BrowserSimulation {
             return Err(JsValue::from_str("Unknown pattern"));
         }
         sim.load_pattern(pattern);
-        Ok(Self { sim })
+        Ok(Self {
+            sim,
+            repeat: None,
+            repeat_result: String::new(),
+        })
     }
 
     /// The validated modes the browser can construct.
@@ -80,14 +142,44 @@ impl BrowserSimulation {
 
     /// Advance up to `count` generations, bounded to `MAX_STEPS_PER_CALL`.
     pub fn step(&mut self, count: u32) {
-        for _ in 0..count.min(MAX_STEPS_PER_CALL) {
+        if count == 0 {
+            return;
+        }
+        self.repeat_result.clear();
+        let cap = if self.repeat.is_some() {
+            REPEAT_MAX_STEPS
+        } else {
+            MAX_STEPS_PER_CALL
+        };
+        for _ in 0..count.min(cap) {
             self.sim.step();
+            if let Some(history) = &mut self.repeat {
+                let next = RepeatFrame::capture(&self.sim);
+                let motion = self.sim.mode() != "Langton's Ant";
+                if let Some((old, dx, dy)) = history.iter().rev().find_map(|old| {
+                    next.shift_from(old, self.sim.width(), self.sim.height(), motion)
+                        .map(|(dx, dy)| (old.generation, dx, dy))
+                }) {
+                    let period = next.generation - old;
+                    self.repeat_result = format!(
+                        "Period {period} · shift ({dx:+},{dy:+}) · matches generation {old}"
+                    );
+                }
+                history.push_back(next);
+                if history.len() > REPEAT_DEPTH {
+                    history.pop_front();
+                }
+                if !self.repeat_result.is_empty() {
+                    break;
+                }
+            }
         }
     }
 
     /// Clear the grid back to generation 0, keeping mode and pattern list.
     pub fn reset(&mut self) {
         self.sim.reset();
+        self.set_repeat_enabled(self.repeat.is_some());
     }
 
     /// Replace the grid with a validated pattern for the active mode.
@@ -96,7 +188,18 @@ impl BrowserSimulation {
             return Err(JsValue::from_str("Unknown pattern"));
         }
         self.sim.load_pattern(pattern);
+        self.set_repeat_enabled(self.repeat.is_some());
         Ok(())
+    }
+
+    /// Reset the detection window on every explicit enable/disable.
+    pub fn set_repeat_enabled(&mut self, enabled: bool) {
+        self.repeat = enabled.then(|| VecDeque::from([RepeatFrame::capture(&self.sim)]));
+        self.repeat_result.clear();
+    }
+    #[wasm_bindgen(getter)]
+    pub fn repeat_result(&self) -> String {
+        self.repeat_result.clone()
     }
 
     #[wasm_bindgen(getter)]
@@ -146,6 +249,42 @@ impl BrowserSimulation {
 mod tests {
     use super::*;
     use wasm_bindgen_test::wasm_bindgen_test;
+
+    #[wasm_bindgen_test]
+    fn the_browser_repeat_detector_uses_exact_canonical_state() {
+        let mut sim = BrowserSimulation::new("Conway's Game of Life", 32, 24, "Glider").unwrap();
+        sim.set_repeat_enabled(true);
+        sim.step(32);
+        assert_eq!(sim.generation(), 4);
+        assert_eq!(
+            sim.repeat_result(),
+            "Period 4 · shift (+1,+1) · matches generation 0"
+        );
+        sim.load_pattern("Blinker").unwrap();
+        assert!(sim.repeat_result().is_empty());
+        sim.step(4);
+        assert_eq!(sim.generation(), 6);
+        assert_eq!(
+            sim.repeat_result(),
+            "Period 2 · shift (+0,+0) · matches generation 4"
+        );
+        sim.reset();
+        assert!(sim.repeat_result().is_empty());
+        sim.step(4);
+        assert_eq!(sim.generation(), 1);
+        assert_eq!(
+            sim.repeat_result(),
+            "Period 1 · shift (+0,+0) · matches generation 0"
+        );
+        sim.set_repeat_enabled(false);
+        sim.step(32);
+        assert_eq!(sim.generation(), 33);
+        let mut ant = BrowserSimulation::new("Langton's Ant", 16, 16, "Empty").unwrap();
+        ant.set_repeat_enabled(true);
+        ant.step(4);
+        assert_eq!(ant.generation(), 4);
+        assert!(ant.repeat_result().is_empty());
+    }
 
     #[wasm_bindgen_test]
     fn the_browser_bridge_bounds_grids_and_steps() {
