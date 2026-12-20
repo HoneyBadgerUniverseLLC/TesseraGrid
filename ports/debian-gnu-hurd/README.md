@@ -51,3 +51,7 @@ MIT license. See [LICENSE](LICENSE).
 Honey Badger Universe LLC — james@amiga-fan.net
 
 Part of the [Honey Badger Universe workshop](https://github.com/James-HoneyBadger/James-HoneyBadger#philosophy--open-source-commitment). Built for curiosity; shared for anyone interested.
+
+## Reference parity candidate
+
+The headless CLI accepts --stop-repeat (exact full-board repeats) and --stop-motion (wrap-only translations on boards up to 64 × 64). The newest matching retained generation defines period; exact equality wins; otherwise the shortest signed x/y shift is selected. Up to 256 prior boards are retained, capped at 16 MiB of cell snapshots. These opt-in flags preserve existing defaults. Native Hurd/X11 acceptance remains separate.

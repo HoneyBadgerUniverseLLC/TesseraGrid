@@ -37,3 +37,7 @@ Status: source preview only; no native CE executable or hardware
 qualification yet. Historical references:
 [HP 620LX hardware](https://vintagecomputermuseum.com/collection/hp-620lx/);
 [NetBSD discussion of CE 2.0 versus 2.11 compatibility](https://groups.google.com/g/muc.lists.netbsd.bugs/c/zMdJnT0Ib6s).
+
+## Reference parity candidate
+
+The HP 620LX edition adds HighLife (B36/S23) and Seeds (B2/S) alongside Life. Tap the rule toolbar button or press M to cycle; simulation pauses on rule changes. All three rules are covered by shared exact-cell fixed/wrap host fixtures. Native SH3 GUI qualification is still required. No iPAQ implementation is affected.

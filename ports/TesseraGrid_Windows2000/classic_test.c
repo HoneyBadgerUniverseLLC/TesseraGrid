@@ -5,13 +5,25 @@
 #include <math.h>
 #include <stdio.h>
 #include <string.h>
+#include "../conformance/life_reference.h"
 static Grid g, h;
 static History history;
 static Cycle cycle;
+static void pres(unsigned w,unsigned h,unsigned b,unsigned s,int wrap)
+{
+    reset(&g,CUSTOM,w,h);g.birth=b;g.survive=s;g.boundary=wrap?0U:1U;clear(&g);
+}
+static void pset(unsigned x,unsigned y,unsigned v){g.cells[y*g.w+x]=(unsigned char)v;recount(&g);}
+static unsigned pget(unsigned x,unsigned y){return g.cells[y*g.w+x];}
+static void pstep(void){step(&g);}
+static unsigned long pgen(void){return g.gen;}
+static unsigned long ppop(void){return g.pop;}
+static const tg_port_adapter adapter={pres,pset,pget,pstep,pgen,ppop};
 int main(void) {
     unsigned m, b, s, i, used;
     FILE *f;
     Metrics metrics;
+    tg_port_binary_suite(&adapter,17,13,1,1,1);
     reset(&g, LIFE, 64, 64);
     pattern(&g, 1);
     step(&g);
