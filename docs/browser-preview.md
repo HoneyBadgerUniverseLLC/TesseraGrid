@@ -12,7 +12,7 @@ The preview exposes three validated modes — Conway&rsquo;s Game of Life,
 Langton&rsquo;s Ant and Wireworld — with their built-in patterns. Deterministic
 native/browser parity for those modes is asserted by tests (see below); it is
 not claimed for the omitted native GUI features (theming, painting, RLE
-authoring, analysis, export, persistence and the other automata).
+authoring, advanced analysis, export, persistence and the other automata).
 
 ## Reproducible build
 
@@ -82,7 +82,11 @@ inside a real browser and compares it with the native golden values recorded in
 
 - Bounded grids: 16&ndash;128 cells per side, serial stepping, at most 32
   generations per animation frame.
-- Three modes only; no custom rules, painting, RLE import/export, analysis,
+- Three modes only; no custom rules, painting, RLE import/export, advanced analysis,
   GIF/PNG export, persistence or timeline.
 - The ant&rsquo;s marker is a render overlay, matching the native engine; it is
   never part of the canonical state.
+
+## Operation: Tessera Refined
+
+The experimental WebAssembly preview keeps its three validated automata and shared native engine. Opt-in Stop on repeat retains 16 prior canonical boards, checking full state (including ant auxiliary state), exact equality first, then ±1-cell wrap shifts for non-ant modes. The result reports period, signed displacement and prior generation. Enabling the detector, replacing the mode/pattern or resetting clears history. Detection caps work to four steps per animation frame, compared with the usual 32; a missed bounded repeat is not proof of nonperiodicity. The browser remains offline, with no new persistence or backend.
