@@ -78,21 +78,23 @@ mod empty_axis_regression {
     #[test]
     fn no_empty_rectangle_can_map_a_cell() {
         for &mode in BoundaryMode::all() {
-            for (h,w) in [(0,0),(0,3),(3,0)] {
-                for (y,x) in [(-1,-1),(0,0),(1,1)] {
-                    assert_eq!(mode.resolve(y,x,h,w), None, "{mode:?}, {h}x{w}");
+            for (h, w) in [(0, 0), (0, 3), (3, 0)] {
+                for (y, x) in [(-1, -1), (0, 0), (1, 1)] {
+                    assert_eq!(mode.resolve(y, x, h, w), None, "{mode:?}, {h}x{w}");
                 }
             }
         }
     }
     #[test]
     fn existing_nonempty_mapping_unchanged() {
-        assert_eq!(BoundaryMode::Wrap.resolve(-1,4,2,4),Some((1,0)));
-        assert_eq!(BoundaryMode::Fixed.resolve(-1,4,2,4),None);
-        assert_eq!(BoundaryMode::Reflect.resolve(-1,4,2,4),Some((0,3)));
-        for &mode in BoundaryMode::all() { assert_eq!(mode.resolve(0,0,1,1),Some((0,0))); }
-        assert_eq!(BoundaryMode::Wrap.resolve(-1,1,1,1),Some((0,0)));
-        assert_eq!(BoundaryMode::Reflect.resolve(-1,1,1,1),Some((0,0)));
-        assert_eq!(BoundaryMode::Fixed.resolve(-1,1,1,1),None);
+        assert_eq!(BoundaryMode::Wrap.resolve(-1, 4, 2, 4), Some((1, 0)));
+        assert_eq!(BoundaryMode::Fixed.resolve(-1, 4, 2, 4), None);
+        assert_eq!(BoundaryMode::Reflect.resolve(-1, 4, 2, 4), Some((0, 3)));
+        for &mode in BoundaryMode::all() {
+            assert_eq!(mode.resolve(0, 0, 1, 1), Some((0, 0)));
+        }
+        assert_eq!(BoundaryMode::Wrap.resolve(-1, 1, 1, 1), Some((0, 0)));
+        assert_eq!(BoundaryMode::Reflect.resolve(-1, 1, 1, 1), Some((0, 0)));
+        assert_eq!(BoundaryMode::Fixed.resolve(-1, 1, 1, 1), None);
     }
 }
