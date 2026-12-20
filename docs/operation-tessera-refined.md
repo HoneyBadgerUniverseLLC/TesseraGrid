@@ -23,4 +23,3 @@
 Legacy native snapshot state numbering must remain backwards compatible: convert explicitly when exchanging Wireworld states (canonical 1=head, 2=tail, 3=conductor). Do not silently reinterpret old snapshots. A repeat tracker with bounded history/offset search cannot certify nonperiodicity. Platform-specific native tests and store review cannot be replaced by host compilation.
 
 Do not recreate the excluded iPAQ project. Tessera Bloom remains a separate game. Publish verified sources through normal CI/review; do not release unqualified binaries, overwrite active branches, or withdraw pending App Store review.
-
