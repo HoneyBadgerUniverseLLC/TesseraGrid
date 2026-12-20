@@ -30,6 +30,9 @@ impl BoundaryMode {
     /// the index tables once instead of resolving per cell.
     #[inline]
     pub fn resolve_axis(self, i: i32, size: usize) -> Option<usize> {
+        if size == 0 {
+            return None;
+        }
         let size_i = size as i32;
         match self {
             Self::Wrap => Some(i.rem_euclid(size_i) as usize),
@@ -58,5 +61,38 @@ fn reflect(i: i32, size: i32) -> usize {
         (2 * size - i - 1).max(0) as usize
     } else {
         i as usize
+    }
+}
+
+#[cfg(test)]
+mod empty_axis_regression {
+    use super::*;
+    #[test]
+    fn no_empty_axis_can_map_a_cell() {
+        for &mode in BoundaryMode::all() {
+            for i in [-8, -1, 0, 1, 8] {
+                assert_eq!(mode.resolve_axis(i, 0), None, "{mode:?}, {i}");
+            }
+        }
+    }
+    #[test]
+    fn no_empty_rectangle_can_map_a_cell() {
+        for &mode in BoundaryMode::all() {
+            for (h,w) in [(0,0),(0,3),(3,0)] {
+                for (y,x) in [(-1,-1),(0,0),(1,1)] {
+                    assert_eq!(mode.resolve(y,x,h,w), None, "{mode:?}, {h}x{w}");
+                }
+            }
+        }
+    }
+    #[test]
+    fn existing_nonempty_mapping_unchanged() {
+        assert_eq!(BoundaryMode::Wrap.resolve(-1,4,2,4),Some((1,0)));
+        assert_eq!(BoundaryMode::Fixed.resolve(-1,4,2,4),None);
+        assert_eq!(BoundaryMode::Reflect.resolve(-1,4,2,4),Some((0,3)));
+        for &mode in BoundaryMode::all() { assert_eq!(mode.resolve(0,0,1,1),Some((0,0))); }
+        assert_eq!(BoundaryMode::Wrap.resolve(-1,1,1,1),Some((0,0)));
+        assert_eq!(BoundaryMode::Reflect.resolve(-1,1,1,1),Some((0,0)));
+        assert_eq!(BoundaryMode::Fixed.resolve(-1,1,1,1),None);
     }
 }
