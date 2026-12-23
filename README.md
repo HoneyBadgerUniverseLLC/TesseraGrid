@@ -18,11 +18,17 @@ For Apple platforms, see [TesseraGrid Lab](https://github.com/James-HoneyBadger/
 
 TesseraGrid Nano is a tiny, native C implementation of Conway's Game of Life for the ATmega328P and a single MAX7219 8 × 8 LED matrix. It runs on 64 physical pixels with 2 KiB of SRAM; the Life board and next-generation buffer use eight bytes each. It includes glider, still life, oscillator, random and edge patterns, adjustable generation speed, wrapping and a USB serial console.
 
-Released as part of [Nimble/OS 1.0.0](https://github.com/James-HoneyBadger/Nimble_OS/releases/tag/v1.0.0), a separate personal MIT-licensed project. The MAX7219 firmware passed its emulator checks and was verified on a physical ELEGOO UNO R3.
+https://github.com/user-attachments/assets/25efb6ad-dc03-4ffd-ae17-b82bac120f61
+
+*12-second stabilized recording of Conway's Game of Life on the physical UNO R3 and MAX7219.*
+
+Originally released as part of [Nimble/OS 1.0.0](https://github.com/James-HoneyBadger/Nimble_OS/releases/tag/v1.0.0), a separate personal MIT-licensed project. The MAX7219 firmware passed its emulator checks and was verified on a physical ELEGOO UNO R3.
 
 - [Nimble/OS source and documentation](https://github.com/James-HoneyBadger/Nimble_OS)
-- [Nimble/OS 1.0.0 release and Arduino firmware](https://github.com/James-HoneyBadger/Nimble_OS/releases/tag/v1.0.0)
-- [Watch or download the 12-second stabilized hardware demonstration (MP4)](https://github.com/James-HoneyBadger/Nimble_OS/releases/download/v1.0.0/Nimble-OS-TesseraGrid-Nano-Hardware-Demo.mp4)
+- [Nimble/OS 1.0.0 original release](https://github.com/James-HoneyBadger/Nimble_OS/releases/tag/v1.0.0)
+- [Nimble/OS 1.0.1 maintenance release and Arduino firmware](https://github.com/James-HoneyBadger/Nimble_OS/releases/tag/v1.0.1)
+- [Download the 12-second stabilized hardware demonstration (MP4)](https://github.com/James-HoneyBadger/Nimble_OS/releases/download/v1.0.0/Nimble-OS-TesseraGrid-Nano-Hardware-Demo.mp4)
+- [Watch on the Honey Badger Universe website](https://honeybadgeruniverse.com/#tesseragrid-nano)
 
 The Nano implementation is maintained in Nimble/OS, not duplicated in this repository.
 
