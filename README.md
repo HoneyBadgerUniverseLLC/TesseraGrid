@@ -14,6 +14,18 @@ A cellular automata simulator for exploring Conway's Game of Life and other rule
 
 For Apple platforms, see [TesseraGrid Lab](https://github.com/James-HoneyBadger/Tessera_Grid_Apple). [Tessera Bloom](https://github.com/James-HoneyBadger/Tessera_Bloom) is a separate casual living-pattern garden, not the scientific edition. See the [project directory](https://github.com/HoneyBadgerUniverseLLC/.github/blob/main/PROJECTS.md) for standalone retro ports.
 
+## TesseraGrid Nano — Arduino UNO R3
+
+TesseraGrid Nano is a tiny, native C implementation of Conway's Game of Life for the ATmega328P and a single MAX7219 8 × 8 LED matrix. It runs on 64 physical pixels with 2 KiB of SRAM; the Life board and next-generation buffer use eight bytes each. It includes glider, still life, oscillator, random and edge patterns, adjustable generation speed, wrapping and a USB serial console.
+
+Released as part of [Nimble/OS 1.0.0](https://github.com/James-HoneyBadger/Nimble_OS/releases/tag/v1.0.0), a separate personal MIT-licensed project. The MAX7219 firmware passed its emulator checks and was verified on a physical ELEGOO UNO R3.
+
+- [Nimble/OS source and documentation](https://github.com/James-HoneyBadger/Nimble_OS)
+- [Nimble/OS 1.0.0 release and Arduino firmware](https://github.com/James-HoneyBadger/Nimble_OS/releases/tag/v1.0.0)
+- [Watch or download the 12-second stabilized hardware demonstration (MP4)](https://github.com/James-HoneyBadger/Nimble_OS/releases/download/v1.0.0/Nimble-OS-TesseraGrid-Nano-Hardware-Demo.mp4)
+
+The Nano implementation is maintained in Nimble/OS, not duplicated in this repository.
+
 ## Rule Explorer preview
 
 Try [Rule Explorer](docs/rule-explorer.md) in this development build. Choose Collision, run until the board repeats, then rewind to see how two gliders settle into a block. Share a rule code or copy a board as RLE.
