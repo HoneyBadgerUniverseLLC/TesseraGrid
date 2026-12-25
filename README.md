@@ -72,3 +72,7 @@ No Golly installation is needed to run the stored-fixture tests. The report expl
 [Windows CE 2.0 / SH3](ports/windows-ce/README.md): experimental native port; see its build notes and qualification limits.
 
 Maintained by Honey Badger Universe LLC. Existing copyright, license grants and third-party notices remain in effect.
+
+## Community
+
+Join the [Honey Badger Universe Discord](https://discord.gg/Vu2sq8WYbN) for informal project discussion. Please use GitHub for reproducible bug reports and source changes.
