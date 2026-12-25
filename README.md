@@ -12,7 +12,7 @@ A cellular automata simulator for exploring Conway's Game of Life and other rule
 
 [Downloads](https://github.com/HoneyBadgerUniverseLLC/TesseraGrid/releases) | [User guide](docs/user-guide.md) | [CLI](docs/cli.md) | [Experiments](docs/experiments.md) | [Platform ports](ports/) | [MIT license](LICENSE)
 
-For Apple platforms, see [TesseraGrid Lab](https://github.com/James-HoneyBadger/Tessera_Grid_Apple). [Tessera Bloom](https://github.com/James-HoneyBadger/Tessera_Bloom) is a separate casual living-pattern garden, not the scientific edition. See the [project directory](https://github.com/HoneyBadgerUniverseLLC/.github/blob/main/PROJECTS.md) for standalone retro ports.
+For Apple platforms, see [TesseraGrid Lab](https://github.com/James-HoneyBadger/Tessera_Grid_Apple). [Tessera Bloom](https://github.com/James-HoneyBadger/Tessera_Bloom) is a separate casual living-pattern garden, not the scientific edition. See the personal [TempleOS](https://github.com/James-HoneyBadger/TesseraGrid_TempleOS) and [Debian GNU/Hurd](https://github.com/James-HoneyBadger/TesseraGrid_Debian_GNU_Hurd) ports, and the LLC [KIM Uno](https://github.com/HoneyBadgerUniverseLLC/TesseraGrid_KIMUno) validation port.
 
 ## TesseraGrid Nano — Arduino UNO R3
 
@@ -70,3 +70,5 @@ No Golly installation is needed to run the stored-fixture tests. The report expl
 ## Experimental Windows CE port
 
 [Windows CE 2.0 / SH3](ports/windows-ce/README.md): experimental native port; see its build notes and qualification limits.
+
+Maintained by Honey Badger Universe LLC. Existing copyright, license grants and third-party notices remain in effect.
