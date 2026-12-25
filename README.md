@@ -28,7 +28,7 @@ Originally released as part of [Nimble/OS 1.0.0](https://github.com/James-HoneyB
 - [Nimble/OS 1.0.0 original release](https://github.com/James-HoneyBadger/Nimble_OS/releases/tag/v1.0.0)
 - [Nimble/OS 1.0.1 maintenance release and Arduino firmware](https://github.com/James-HoneyBadger/Nimble_OS/releases/tag/v1.0.1)
 - [Download the 12-second original hardware demonstration (MP4)](https://github.com/James-HoneyBadger/Nimble_OS/releases/download/v1.0.1/Nimble-OS-TesseraGrid-Nano-Original-Demo.mp4)
-- [Watch on the Honey Badger Universe website](https://honeybadgeruniverse.com/#tesseragrid-nano)
+- [Watch on the personal project website](https://james-honeybadger.github.io/#tesseragrid-nano)
 
 The Nano implementation is maintained in Nimble/OS, not duplicated in this repository.
 
