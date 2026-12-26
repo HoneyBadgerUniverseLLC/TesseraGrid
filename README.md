@@ -2,6 +2,10 @@
 
 # TesseraGrid
 
+<!-- hbu-portfolio-badges -->
+[![Ci](https://github.com/HoneyBadgerUniverseLLC/TesseraGrid/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/HoneyBadgerUniverseLLC/TesseraGrid/actions/workflows/ci.yml) [![Release](https://img.shields.io/github/v/release/HoneyBadgerUniverseLLC/TesseraGrid?include_prereleases)](https://github.com/HoneyBadgerUniverseLLC/TesseraGrid/releases) [![License](https://img.shields.io/github/license/HoneyBadgerUniverseLLC/TesseraGrid)](https://github.com/HoneyBadgerUniverseLLC/TesseraGrid/blob/master/LICENSE)
+<!-- /hbu-portfolio-badges -->
+
 [Project Wiki](https://github.com/HoneyBadgerUniverseLLC/TesseraGrid/wiki)
 
 A cellular automata simulator for exploring Conway's Game of Life and other rules. Draw patterns, run experiments and export results using the desktop app or command line.
