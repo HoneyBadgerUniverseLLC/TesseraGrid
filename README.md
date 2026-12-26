@@ -2,6 +2,8 @@
 
 # TesseraGrid
 
+[Project Wiki](https://github.com/HoneyBadgerUniverseLLC/TesseraGrid/wiki)
+
 A cellular automata simulator for exploring Conway's Game of Life and other rules. Draw patterns, run experiments and export results using the desktop app or command line.
 
 ![TesseraGrid](docs/screenshot.png)
