@@ -19,7 +19,7 @@ Thanks for your interest in contributing! This guide covers setup, workflow, and
 ### Quick Start
 
 ```bash
-git clone https://github.com/James-HoneyBadger/TesseraGrid.git
+git clone https://github.com/HoneyBadgerUniverseLLC/TesseraGrid.git
 cd TesseraGrid
 ./run-simulation.sh
 ```
@@ -42,7 +42,7 @@ cargo build --release && ./target/release/tessera
 ### Clone and Build
 
 ```bash
-git clone https://github.com/James-HoneyBadger/TesseraGrid.git
+git clone https://github.com/HoneyBadgerUniverseLLC/TesseraGrid.git
 cd TesseraGrid/tessera-grid-rs
 cargo build
 ```
@@ -305,7 +305,7 @@ free of egui so the CLI keeps working headlessly.
 
 ## Reporting Issues
 
-Open a [GitHub issue](https://github.com/James-HoneyBadger/TesseraGrid/issues) with:
+Open a [GitHub issue](https://github.com/HoneyBadgerUniverseLLC/TesseraGrid/issues) with:
 
 - A clear title and description
 - Steps to reproduce (for bugs)
@@ -315,7 +315,7 @@ Open a [GitHub issue](https://github.com/James-HoneyBadger/TesseraGrid/issues) w
 
 ---
 
-For general questions and ideas, use [GitHub Discussions](https://github.com/James-HoneyBadger/TesseraGrid/discussions). Report vulnerabilities privately according to [SECURITY.md](SECURITY.md).
+For general questions and ideas, use [GitHub Discussions](https://github.com/HoneyBadgerUniverseLLC/TesseraGrid/discussions). Report vulnerabilities privately according to [SECURITY.md](SECURITY.md).
 
 ## Pull Request Checklist
 

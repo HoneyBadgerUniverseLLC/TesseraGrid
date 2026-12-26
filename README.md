@@ -2,6 +2,8 @@
 
 # TesseraGrid
 
+[Project Wiki](https://github.com/HoneyBadgerUniverseLLC/TesseraGrid/wiki)
+
 A cellular automata simulator for exploring Conway's Game of Life and other rules. Draw patterns, run experiments and export results using the desktop app or command line.
 
 ![TesseraGrid](docs/screenshot.png)
@@ -12,7 +14,25 @@ A cellular automata simulator for exploring Conway's Game of Life and other rule
 
 [Downloads](https://github.com/HoneyBadgerUniverseLLC/TesseraGrid/releases) | [User guide](docs/user-guide.md) | [CLI](docs/cli.md) | [Experiments](docs/experiments.md) | [Platform ports](ports/) | [MIT license](LICENSE)
 
-For Apple platforms, see [TesseraGrid Lab](https://github.com/James-HoneyBadger/Tessera_Grid_Apple). [Tessera Bloom](https://github.com/James-HoneyBadger/Tessera_Bloom) is a separate casual living-pattern garden, not the scientific edition. See the [project directory](https://github.com/HoneyBadgerUniverseLLC/.github/blob/main/PROJECTS.md) for standalone retro ports.
+For Apple platforms, see [TesseraGrid Lab](https://github.com/James-HoneyBadger/Tessera_Grid_Apple). [Tessera Bloom](https://github.com/James-HoneyBadger/Tessera_Bloom) is a separate casual living-pattern garden, not the scientific edition. See the personal [TempleOS](https://github.com/James-HoneyBadger/TesseraGrid_TempleOS) and [Debian GNU/Hurd](https://github.com/James-HoneyBadger/TesseraGrid_Debian_GNU_Hurd) ports, and the LLC [KIM Uno](https://github.com/HoneyBadgerUniverseLLC/TesseraGrid_KIMUno) validation port.
+
+## TesseraGrid Nano — Arduino UNO R3
+
+TesseraGrid Nano is a tiny, native C implementation of Conway's Game of Life for the ATmega328P and a single MAX7219 8 × 8 LED matrix. It runs on 64 physical pixels with 2 KiB of SRAM; the Life board and next-generation buffer use eight bytes each. It includes glider, still life, oscillator, random and edge patterns, adjustable generation speed, wrapping and a USB serial console.
+
+https://github.com/user-attachments/assets/ea119dcc-7d1b-4dc5-b7ee-d24c7d458feb
+
+*12-second original recording (trimmed only) of Conway's Game of Life on the physical UNO R3 and MAX7219.*
+
+Originally released as part of [Nimble/OS 1.0.0](https://github.com/James-HoneyBadger/Nimble_OS/releases/tag/v1.0.0), a separate personal MIT-licensed project. Both the MAX7219 and hardened 1602 LCD keypad profiles passed owner-confirmed physical functional tests, 30-minute endurance runs and three cold boots each on Arduino UNO R3. LCD qualification used a 1 kΩ series resistor on D10; consult the wiring guide before connecting a shield.
+
+- [Nimble/OS source and documentation](https://github.com/James-HoneyBadger/Nimble_OS)
+- [Nimble/OS 1.0.0 original release](https://github.com/James-HoneyBadger/Nimble_OS/releases/tag/v1.0.0)
+- [Nimble/OS 1.0.1 maintenance release and Arduino firmware](https://github.com/James-HoneyBadger/Nimble_OS/releases/tag/v1.0.1)
+- [Download the 12-second original hardware demonstration (MP4)](https://github.com/James-HoneyBadger/Nimble_OS/releases/download/v1.0.1/Nimble-OS-TesseraGrid-Nano-Original-Demo.mp4)
+- [Watch on the personal project website](https://james-honeybadger.github.io/#tesseragrid-nano)
+
+The Nano implementation is maintained in Nimble/OS, not duplicated in this repository.
 
 ## Rule Explorer preview
 
@@ -52,3 +72,9 @@ No Golly installation is needed to run the stored-fixture tests. The report expl
 ## Experimental Windows CE port
 
 [Windows CE 2.0 / SH3](ports/windows-ce/README.md): experimental native port; see its build notes and qualification limits.
+
+Maintained by Honey Badger Universe LLC. Existing copyright, license grants and third-party notices remain in effect.
+
+## Community
+
+Join the [Honey Badger Universe Discord](https://discord.gg/Vu2sq8WYbN) for informal project discussion. Please use GitHub for reproducible bug reports and source changes.

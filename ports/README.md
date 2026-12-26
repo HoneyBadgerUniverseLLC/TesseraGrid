@@ -12,6 +12,14 @@ the repository root; no port is a mandatory dependency of another.
 | Windows CE | [windows-ce](windows-ce/) | Experimental SH3; see port notes |
 | Gizmo/OS | [gizmo-os](gizmo-os/) | 65C02 assembly; Gizmo/OS SDK and LLVM-MOS required |
 
+## Standalone native edition
+
+| Port | Source | Release / qualification |
+| --- | --- | --- |
+| TesseraGrid Nano (Arduino UNO R3) | [Nimble/OS](https://github.com/James-HoneyBadger/Nimble_OS) | Native C on ATmega328P; MAX7219 8 × 8 LED matrix; [v1.0.0 release](https://github.com/James-HoneyBadger/Nimble_OS/releases/tag/v1.0.0) · [hardware demo (MP4)](https://github.com/James-HoneyBadger/Nimble_OS/releases/download/v1.0.0/Nimble-OS-TesseraGrid-Nano-Hardware-Demo.mp4); physically verified MAX7219 profile |
+
+Nano is maintained in the separate personal Nimble/OS repository under the MIT license. It is not an imported subtree or a dependency of the desktop app.
+
 Host regression tests are not hardware acceptance tests. Run the port's own
 documented build and qualification procedure before releasing firmware or packages.
 The BSD port currently includes an inherited desktop code tree; reducing duplication
@@ -50,7 +58,7 @@ LLVM-MOS. For BSD and Hurd GUI qualification, test on the actual target OS.
 
 ## Maintenance
 
-New fixes belong here, in the relevant port directory. Share portable rules,
+For imported ports, new fixes belong here, in the relevant port directory. Fixes for the standalone Nano edition belong in Nimble/OS. Share portable rules,
 reference patterns and tests where feasible; do not force hardware-specific
 implementations into a single runtime. Port versions and release schedules
 remain independent.
