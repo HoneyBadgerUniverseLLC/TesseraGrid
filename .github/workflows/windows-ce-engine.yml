@@ -1,11 +1,17 @@
 name: Windows CE engine
 on:
   push:
+    branches: [master, main]
     paths: ['ports/windows-ce/**', '.github/workflows/windows-ce-engine.yml']
   pull_request:
     paths: ['ports/windows-ce/**', '.github/workflows/windows-ce-engine.yml']
 permissions:
   contents: read
+concurrency:
+  # Cancel stale PR validation; never cancel a main, scheduled or manual run.
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   host:
     runs-on: ubuntu-latest
