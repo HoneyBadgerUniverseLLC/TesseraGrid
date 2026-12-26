@@ -1,9 +1,0 @@
-*.obj
-*.res
-*.exe
-*.EXE
-*.err
-*.tgc
-
-*.o
-build.log

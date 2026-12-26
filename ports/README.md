@@ -9,17 +9,17 @@ the repository root; no port is a mandatory dependency of another.
 | Debian GNU/Hurd | [debian-gnu-hurd](debian-gnu-hurd/) | i386 Rust 1.85, native X11 and CLI |
 | Pico/OS | [picoos](picoos/) | C; Pico/OS SDK required for native BITE build |
 | Windows 2000 | [TesseraGrid_Windows2000](TesseraGrid_Windows2000/) | Native Win32; see port notes |
-| OS/2 Warp | [os2](os2/) | Native 32-bit Presentation Manager; Open Watcom; see port notes |
 | Windows CE | [windows-ce](windows-ce/) | Experimental SH3; see port notes |
 | Gizmo/OS | [gizmo-os](gizmo-os/) | 65C02 assembly; Gizmo/OS SDK and LLVM-MOS required |
 
-## Standalone native edition
+## Standalone native editions
 
 | Port | Source | Release / qualification |
 | --- | --- | --- |
+| OS/2 Warp | [TesseraGrid/OS2](https://github.com/James-HoneyBadger/TesseraGrid_OS2) | Native 32-bit Presentation Manager; Open Watcom; qualified on Warp 4.52 in an x86 VM; [v1.0.0 release](https://github.com/James-HoneyBadger/TesseraGrid_OS2/releases/tag/v1.0.0) |
 | TesseraGrid Nano (Arduino UNO R3) | [Nimble/OS](https://github.com/James-HoneyBadger/Nimble_OS) | Native C on ATmega328P; MAX7219 8 × 8 LED matrix; [v1.0.0 release](https://github.com/James-HoneyBadger/Nimble_OS/releases/tag/v1.0.0) · [hardware demo (MP4)](https://github.com/James-HoneyBadger/Nimble_OS/releases/download/v1.0.0/Nimble-OS-TesseraGrid-Nano-Hardware-Demo.mp4); physically verified MAX7219 profile |
 
-Nano is maintained in the separate personal Nimble/OS repository under the MIT license. It is not an imported subtree or a dependency of the desktop app.
+OS/2 and Nano are maintained in separate personal repositories under the MIT license. Neither is an imported subtree or a dependency of the desktop app.
 
 Host regression tests are not hardware acceptance tests. Run the port's own
 documented build and qualification procedure before releasing firmware or packages.
