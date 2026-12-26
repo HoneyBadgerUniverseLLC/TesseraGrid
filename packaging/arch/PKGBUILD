@@ -1,4 +1,4 @@
-# Maintainer: James HoneyBadger <james@amiga-fan.net>
+# Maintainer: James HoneyBadger <james@honeybadgeruniverse.com>
 # Tessera Grid — native cellular-automaton simulator (Rust/egui).
 #
 # Builds from the versioned GitHub source tag using the checked-in Cargo.lock.

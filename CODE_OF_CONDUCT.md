@@ -31,7 +31,7 @@ Contributors, maintainers, and participants pledge to make involvement in this p
 
 ## Enforcement
 
-Instances of unacceptable behaviour may be reported by opening a private issue or contacting the maintainer at [james@amiga-fan.net](mailto:james@amiga-fan.net). All reports will be reviewed promptly and handled with discretion.
+Instances of unacceptable behaviour may be reported by opening a private issue or contacting the maintainer at [james@honeybadgeruniverse.com](mailto:james@honeybadgeruniverse.com). All reports will be reviewed promptly and handled with discretion.
 
 Consequences range from a warning to a permanent ban, depending on severity and recurrence.
 

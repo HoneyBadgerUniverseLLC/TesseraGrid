@@ -48,6 +48,6 @@ There's still quite a bit missing compared with the original TesseraGrid. This i
 
 MIT license. See [LICENSE](LICENSE).
 
-Honey Badger Universe LLC — james@amiga-fan.net
+Honey Badger Universe LLC — james@honeybadgeruniverse.com
 
 Part of the [Honey Badger Universe workshop](https://github.com/James-HoneyBadger/James-HoneyBadger#philosophy--open-source-commitment). Built for curiosity; shared for anyone interested.
