@@ -10,7 +10,7 @@ is no server, database or network service to attack.
 Please report suspected vulnerabilities privately rather than opening a public
 issue:
 
-- Email: **james@amiga-fan.net**
+- Email: **james@honeybadgeruniverse.com**
 - Subject line: `Tessera Grid security report`
 
 Include:

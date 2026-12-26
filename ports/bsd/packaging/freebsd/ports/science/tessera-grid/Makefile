@@ -2,7 +2,7 @@ PORTNAME=	tessera-grid
 DISTVERSION=	0.1.0
 CATEGORIES=	science
 
-MAINTAINER=	james@amiga-fan.net
+MAINTAINER=	james@honeybadgeruniverse.com
 COMMENT=	Cellular automaton simulator with graphical and headless modes
 WWW=		https://github.com/James-HoneyBadger/TesseraGrid_BSD
 

@@ -23,7 +23,7 @@ Type=Application
 Categories=Education;Science;
 DESKTOP
 mkdir -p "$stage/meta/debian"
-printf "Source: tesseragrid-hurd\nSection: science\nPriority: optional\nMaintainer: Honey Badger Universe LLC <james@amiga-fan.net>\n\nPackage: tesseragrid-hurd\nArchitecture: any\nDescription: Native cellular automata\n" > "$stage/meta/debian/control"
+printf "Source: tesseragrid-hurd\nSection: science\nPriority: optional\nMaintainer: Honey Badger Universe LLC <james@honeybadgeruniverse.com>\n\nPackage: tesseragrid-hurd\nArchitecture: any\nDescription: Native cellular automata\n" > "$stage/meta/debian/control"
 deps=$(cd "$stage/meta"; dpkg-shlibdeps -O -e"$stage/usr/bin/tessera-x11" -e"$stage/usr/bin/tesseragrid-hurd" | sed -n 's/^shlibs:Depends=//p')
 rm -rf "$stage/meta"
 [ -n "$deps" ] || { echo "Dependency resolution failed" >&2; exit 1; }
@@ -31,7 +31,7 @@ cat > "$stage/DEBIAN/control" <<CONTROL
 Package: tesseragrid-hurd
 Version: $version
 Architecture: $arch
-Maintainer: Honey Badger Universe LLC <james@amiga-fan.net>
+Maintainer: Honey Badger Universe LLC <james@honeybadgeruniverse.com>
 Section: science
 Priority: optional
 Depends: $deps
