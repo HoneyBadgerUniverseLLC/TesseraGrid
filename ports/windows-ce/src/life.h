@@ -9,11 +9,13 @@ typedef struct Life {
     unsigned long generation;
     unsigned population;
     int wrap;
+    unsigned rule; /* 0 Life, 1 HighLife, 2 Seeds */
 } Life;
 void life_clear(Life *g);
 int life_get(const Life *g, int x, int y);
 void life_set(Life *g, int x, int y, int alive);
 void life_step(Life *g);
+int life_rule(Life *g, unsigned rule);
 void life_random(Life *g, unsigned seed);
 void life_glider(Life *g, int x, int y);
 #endif

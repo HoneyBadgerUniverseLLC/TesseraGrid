@@ -3,7 +3,7 @@ CFLAGS ?= -O2 -std=c89 -pedantic -Wall -Wextra -Werror
 .PHONY: test clean
 test: build/life_test
 	./build/life_test
-build/life_test: src/life.c src/life.h tests/life_test.c
+build/life_test: src/life.c src/life.h tests/life_test.c ../conformance/life_reference.h
 	mkdir -p build
 	$(CC) $(CFLAGS) src/life.c tests/life_test.c -o $@
 clean:
