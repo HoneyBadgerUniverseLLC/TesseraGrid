@@ -36,7 +36,7 @@ The Nano implementation is maintained in Nimble/OS, not duplicated in this repos
 
 ## Rule Explorer preview
 
-Try [Rule Explorer](docs/rule-explorer.md) in this development build. Choose Collision, run until the board repeats, then rewind to see how two gliders settle into a block. Share a rule code or copy a board as RLE.
+Try [Rule Explorer](docs/rule-explorer.md) in the desktop app. Choose Collision, run until the board repeats, then rewind to see how two gliders settle into a block. Share a rule code or copy a board as RLE.
 
 ## Scientific validation
 
