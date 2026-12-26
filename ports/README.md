@@ -9,6 +9,7 @@ the repository root; no port is a mandatory dependency of another.
 | Debian GNU/Hurd | [debian-gnu-hurd](debian-gnu-hurd/) | i386 Rust 1.85, native X11 and CLI |
 | Pico/OS | [picoos](picoos/) | C; Pico/OS SDK required for native BITE build |
 | Windows 2000 | [TesseraGrid_Windows2000](TesseraGrid_Windows2000/) | Native Win32; see port notes |
+| OS/2 Warp | [os2](os2/) | Native 32-bit Presentation Manager; Open Watcom; see port notes |
 | Windows CE | [windows-ce](windows-ce/) | Experimental SH3; see port notes |
 | Gizmo/OS | [gizmo-os](gizmo-os/) | 65C02 assembly; Gizmo/OS SDK and LLVM-MOS required |
 
