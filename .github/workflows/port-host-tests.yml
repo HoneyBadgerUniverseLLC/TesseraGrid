@@ -13,7 +13,7 @@ jobs:
   pico-engine:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: make -C ports/picoos test
   hurd-portable:
     runs-on: ubuntu-latest
@@ -21,7 +21,7 @@ jobs:
       run:
         working-directory: ports/debian-gnu-hurd/hurd-native
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@master
         with:
           toolchain: "1.85.0"

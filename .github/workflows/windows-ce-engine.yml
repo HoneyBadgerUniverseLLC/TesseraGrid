@@ -13,5 +13,5 @@ jobs:
       run:
         working-directory: ports/windows-ce
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: make test CFLAGS='-O1 -g -std=c89 -pedantic -Wall -Wextra -Werror -fsanitize=address,undefined'
