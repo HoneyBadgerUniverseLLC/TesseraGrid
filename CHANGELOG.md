@@ -4,6 +4,14 @@ All notable changes to Tessera Grid are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [6.7.0] - 2026-12-19
+
+- Add the desktop Rule Explorer: seeded rules, birth/survival and Generations, collision history, exact repeat detection and experiment exchange.
+- Add independent Golly reference fixtures for Phase 1 validation: 836,352 exact cell-state comparisons with zero discrepancies under the tested conditions.
+- Refresh documentation and preserve individual port license notices.
+
+Desktop release; other platforms and Phase 2 experiments remain separate.
+
 ## [6.6.1] - 2026-12-12
 
 - Enforce grid dimensions and buffer invariants through checked construction and slice accessors.
