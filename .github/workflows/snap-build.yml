@@ -19,7 +19,7 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - name: Checkout
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - name: Verify release version
         if: github.event_name == 'release'
@@ -55,7 +55,7 @@ jobs:
           echo "checksum_file=$checksum_file" >> "$GITHUB_OUTPUT"
 
       - name: Upload snap
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: tessera-grid-snap-amd64
           path: ${{ steps.checksum.outputs.snap_file }}
@@ -63,7 +63,7 @@ jobs:
           retention-days: 14
 
       - name: Upload SHA-256 checksum
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: tessera-grid-snap-amd64-SHA256SUMS
           path: ${{ steps.checksum.outputs.checksum_file }}
@@ -77,12 +77,12 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - name: Download snap
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: tessera-grid-snap-amd64
           path: dist
       - name: Download checksum
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: tessera-grid-snap-amd64-SHA256SUMS
           path: dist

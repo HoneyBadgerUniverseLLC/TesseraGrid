@@ -18,7 +18,7 @@ jobs:
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
         with:
           toolchain: '1.95.0'
@@ -28,7 +28,7 @@ jobs:
           sudo apt-get install -y --no-install-recommends libxkbcommon-dev libwayland-dev libx11-dev libudev-dev libgl1-mesa-dev libfuse2 squashfs-tools desktop-file-utils appstream curl
       - name: Build and smoke test
         run: bash packaging/appimage/build.sh
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: TesseraGrid-AppImage-${{ matrix.arch }}
           path: dist/appimage/*
