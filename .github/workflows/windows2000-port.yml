@@ -1,6 +1,7 @@
 name: Windows 2000 port engine
 on:
   push:
+    branches: [master, main]
     paths:
       - 'ports/TesseraGrid_Windows2000/**'
       - '.github/workflows/windows2000-port.yml'
@@ -10,6 +11,11 @@ on:
       - '.github/workflows/windows2000-port.yml'
 permissions:
   contents: read
+concurrency:
+  # Cancel stale PR validation; never cancel a main, scheduled or manual run.
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   c89-engine:
     runs-on: ubuntu-latest
