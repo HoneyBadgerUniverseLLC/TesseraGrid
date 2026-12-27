@@ -1,7 +1,7 @@
 # TesseraGrid platform ports
 
 One project, separate native implementations. The desktop edition remains at
-the repository root; no port is a mandatory dependency of another.
+the repository root; no port is a mandatory dependency of another. Follow the [TesseraGrid implementation standard](../docs/implementation-standard.md) for capability-based parity and independent conformance.
 
 | Port | Source | Build / qualification |
 | --- | --- | --- |

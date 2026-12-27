@@ -4,6 +4,14 @@ All notable changes to Tessera Grid are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [6.7.0] — Operation: Tessera Refined (release candidate)
+
+- Rule Explorer distinguishes exact stationary repeats from whole-board translating repeats on a wraparound grid, with detected period, signed displacement and matching generation.
+- Persist validated local bookmarks with exact RLE export and restore.
+- Add TG-IS 1.0 as the reference implementation standard and shared independent portable conformance fixtures.
+- Improve portable Windows 2000, Windows CE, PicoCalc and Hurd qualification; native port binaries have independent release gates.
+- Preserve Phase 1 Golly evidence and separate Phase 2 scientific validation.
+
 ## [6.6.1] - 2026-12-12
 
 - Enforce grid dimensions and buffer invariants through checked construction and slice accessors.

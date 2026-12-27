@@ -31,10 +31,18 @@ void life_set(Life *g, int x, int y, int alive)
         g->cells[i] = (unsigned char)alive;
     }
 }
+int life_rule(Life *g, unsigned rule)
+{
+    if (rule>2U) return 0;
+    g->rule=rule;
+    return 1;
+}
 void life_step(Life *g)
 {
     int x, y, dx, dy, xx, yy, n, i, alive;
     unsigned population = 0;
+    unsigned birth = g->rule==1U ? 72U : g->rule==2U ? 4U : 8U;
+    unsigned survival = g->rule==2U ? 0U : 12U;
     for (y = 0; y < LIFE_HEIGHT; ++y) {
         for (x = 0; x < LIFE_WIDTH; ++x) {
             n = 0;
@@ -53,7 +61,7 @@ void life_step(Life *g)
                 }
             }
             i = y * LIFE_WIDTH + x;
-            alive = (n == 3 || (n == 2 && g->cells[i]));
+            alive = (int)(((g->cells[i]?survival:birth)>>n)&1U);
             g->next[i] = (unsigned char)alive;
             population += (unsigned)alive;
         }

@@ -184,7 +184,9 @@ pub struct TesseraGridApp {
 impl TesseraGridApp {
     pub fn new(_cc: &eframe::CreationContext<'_>) -> Self {
         let (cfg, config_warning) = AppConfig::try_load();
-        Self::from_config(cfg, config_warning)
+        let mut app = Self::from_config(cfg, config_warning);
+        app.explorer.load_bookmarks();
+        app
     }
 
     fn from_config(cfg: AppConfig, config_warning: Option<String>) -> Self {

@@ -2,6 +2,7 @@ use std::fs;
 use std::path::PathBuf;
 use tesseragrid_hurd::rle::Pattern;
 use tesseragrid_hurd::{Boundary, Grid, Rule};
+use tesseragrid_hurd::repeat::{Repeat,RepeatWindow};
 
 const MAX_STEPS: u64 = 100_000;
 const DEFAULT_SIZE: usize = 64;
@@ -23,6 +24,8 @@ Options:
   --rle PATH       Import a two-state RLE pattern
   --export PATH    Write the final state as RLE
   --print          Print the final grid (# alive, . dead)
+  --stop-repeat    Stop on exact repeat (up to 256 prior frames, 16 MiB cap)
+  --stop-motion    Stop on cyclic translation (wrap only, up to 64x64)
   -h, --help       Show this help
   -V, --version    Show the version
 ";
@@ -43,6 +46,8 @@ struct Config {
     rle: Option<PathBuf>,
     export: Option<PathBuf>,
     print: bool,
+    stop_repeat: bool,
+    stop_motion: bool,
 }
 
 impl Default for Config {
@@ -62,6 +67,8 @@ impl Default for Config {
             rle: None,
             export: None,
             print: false,
+            stop_repeat: false,
+            stop_motion: false,
         }
     }
 }
@@ -96,6 +103,10 @@ fn parse_args<I: Iterator<Item = String>>(args: I) -> Result<Parsed, String> {
                     return Err("--print takes no value".to_owned());
                 }
                 cfg.print = true;
+            }
+            "--stop-repeat" | "--stop-motion" => {
+                if inline.is_some() { return Err(format!("{name} takes no value")); }
+                if name=="--stop-repeat" { cfg.stop_repeat=true; } else { cfg.stop_motion=true; }
             }
             "--steps" => {
                 cfg.steps = value("--steps")?
@@ -165,10 +176,12 @@ fn parse_args<I: Iterator<Item = String>>(args: I) -> Result<Parsed, String> {
     if cfg.density_explicit && cfg.seed.is_none() {
         return Err("cannot use --density without --seed".to_owned());
     }
+    if cfg.stop_repeat && cfg.stop_motion { return Err("choose one repeat mode".into()); }
+    if cfg.stop_motion && cfg.boundary != Boundary::Wrap { return Err("motion-aware repeat requires wrap boundary".into()); }
     Ok(Parsed::Run(cfg))
 }
 
-fn simulate(cfg: &Config) -> Result<(Grid, Rule), String> {
+fn simulate(cfg: &Config) -> Result<(Grid, Rule, Option<Repeat>), String> {
     let (mut grid, rule) = if let Some(path) = &cfg.rle {
         let text = fs::read_to_string(path)
             .map_err(|err| format!("cannot read {}: {err}", path.display()))?;
@@ -194,19 +207,30 @@ fn simulate(cfg: &Config) -> Result<(Grid, Rule), String> {
         (grid, cfg.rule)
     };
 
+    let mut detector = if cfg.stop_repeat || cfg.stop_motion {
+        Some(RepeatWindow::new(&grid,cfg.boundary,cfg.stop_motion).map_err(str::to_owned)?)
+    } else { None };
+    let mut repeat = None;
     for _ in 0..cfg.steps {
         grid.step(rule, cfg.boundary);
+        if let Some(d) = &mut detector {
+            repeat = d.observe(&grid).map_err(str::to_owned)?;
+            if repeat.is_some() { break; }
+        }
     }
-    Ok((grid, rule))
+    Ok((grid, rule, repeat))
 }
 
 fn run(cfg: &Config) -> Result<(), String> {
-    let (grid, rule) = simulate(cfg)?;
+    let (grid, rule, repeat) = simulate(cfg)?;
     println!(
         "generation={} population={}",
         grid.generation,
         grid.population()
     );
+    if let Some(r)=repeat {
+        println!("period={} shift=({:+},{:+}) matches_generation={}",r.period,r.dx,r.dy,r.matches_generation);
+    }
     if cfg.print {
         for y in 0..grid.height() {
             let mut line = String::with_capacity(grid.width());
@@ -272,7 +296,7 @@ mod tests {
         assert_eq!((cfg.width, cfg.height), (64, 64));
         assert_eq!(cfg.boundary, Boundary::Wrap);
         assert_eq!(cfg.rule.notation(), "B3/S23");
-        let (grid, _) = simulate(&cfg).unwrap();
+        let (grid, _, _) = simulate(&cfg).unwrap();
         assert_eq!(grid.generation, 10);
         assert_eq!(grid.population(), 5);
     }
@@ -309,12 +333,20 @@ mod tests {
         let cfg = config(&[
             "--width", "24", "--height", "24", "--seed", "99", "--steps", "0",
         ]);
-        let (first, _) = simulate(&cfg).unwrap();
-        let (second, _) = simulate(&cfg).unwrap();
+        let (first, _, _) = simulate(&cfg).unwrap();
+        let (second, _, _) = simulate(&cfg).unwrap();
         assert_eq!(first.population(), second.population());
         assert!(first.population() > 0);
     }
 
+    #[test]
+    fn motion_stop_finds_glider() {
+        let cfg=config(&["--steps","20","--stop-motion"]);
+        let (grid,_,r)=simulate(&cfg).unwrap();
+        assert_eq!(grid.generation,4);assert_eq!(r.unwrap().period,4);
+        assert!(parse(&["--stop-motion","--boundary","fixed"]).is_err());
+        assert!(parse(&["--stop-motion","--stop-repeat"]).is_err());
+    }
     #[test]
     fn accepts_rle_without_layout_options() {
         let cfg = config(&["--rle", "pattern.rle", "--steps", "3"]);

@@ -35,3 +35,7 @@ material retain their own license terms.
 See [LICENSE](LICENSE), [HBSS](HBSS.md) and [community conduct](CODE_OF_CONDUCT.md).
 
 Part of the [Honey Badger Universe workshop](https://github.com/James-HoneyBadger/James-HoneyBadger#philosophy--open-source-commitment). Built for curiosity; shared for anyone interested.
+
+## Reference parity candidate
+
+Conway, HighLife and Seeds now use shared independent binary conformance fixtures across fixed and wrapped edges. Optional T repeat detection retains four preceding packed boards (2,072 bytes tracker on the host), exact matches or shifts by at most one cell on each wrap axis. The status shows period and signed x/y direction; automatic play pauses on a repeat. Rule, boundary and board edits reset history. Native image-size and PicoCalc tests remain required.

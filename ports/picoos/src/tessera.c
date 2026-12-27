@@ -2,6 +2,8 @@
 #include "mapp.h"
 #include "engine.h"
 static tg_grid grid;
+static tg_tracker tracker;
+static unsigned tracking;
 static void text(const mapp_api_t *a,void *s,int x,int y,const char *p) {
     while(*p){a->gfx_char(s,x,y,*p++,2);x+=8;}
 }
@@ -22,7 +24,15 @@ static void draw(const mapp_api_t *a,void *s,unsigned cx,unsigned cy,unsigned ru
     a->gfx_char(s,168,64,(char)('0'+speed),2);
     text(a,s,0,148,"GEN");hex(a,s,32,148,grid.generation);
     text(a,s,0,164,"POP");hex(a,s,32,164,grid.population);
-    text(a,s,0,180,"SPACE RUN N STEP");
+    if(tracking) {
+        text(a,s,136,80,"CYCLE");
+        if(tracker.period) {
+            a->gfx_char(s,136,96,(char)('0'+tracker.period),2);
+            a->gfx_char(s,152,96,tracker.dx<0?'-':tracker.dx>0?'+':'0',2);
+            a->gfx_char(s,168,96,tracker.dy<0?'-':tracker.dy>0?'+':'0',2);
+        }
+    }
+    text(a,s,0,180,"SPACE RUN N STEP T CYCLE");
     text(a,s,0,196,"R RAND C CLEAR M RULE");
     text(a,s,0,212,"WASD MOVE E EDIT Q EXIT");
     text(a,s,0,228,"B EDGE +/- SPEED P GLDR");
@@ -39,7 +49,7 @@ int32_t mapp_main(const mapp_api_t *a,int32_t argc,char **argv) {
     a->gfx_palette(0,0x101820);a->gfx_palette(1,0x80D6A0);a->gfx_palette(2,0xF0E9D6);a->gfx_palette(3,0xF4B860);
     unsigned x=32,y=32,r=0,run=1,speed=4,dirty=1;
     uint32_t seed=a->timer_millis(),last=seed;
-    tg_rule(&grid,r);grid.wrap=1;tg_random(&grid,seed);
+    tg_rule(&grid,r);grid.wrap=1;tg_random(&grid,seed);tg_track_reset(&tracker,&grid);
     for(;;){
         int k=a->keyboard_try_read();
         if(k=='q'||k=='Q'||k==27)break;
@@ -47,23 +57,24 @@ int32_t mapp_main(const mapp_api_t *a,int32_t argc,char **argv) {
         if(k>=0)dirty=1;
         switch(k){
         case ' ':run^=1;break;
-        case 'n':run=0;tg_step(&grid);break;
-        case 'r':tg_random(&grid,++seed);break;
-        case 'c':run=0;tg_clear(&grid);break;
-        case 'm':if(++r==3u)r=0;tg_rule(&grid,r);break;
-        case 'b':grid.wrap^=1;break;
+        case 'n':run=0;tg_step(&grid);if(tracking)tg_track_observe(&tracker,&grid);break;
+        case 't':tracking^=1;tg_track_reset(&tracker,&grid);break;
+        case 'r':tg_random(&grid,++seed);tg_track_reset(&tracker,&grid);break;
+        case 'c':run=0;tg_clear(&grid);tg_track_reset(&tracker,&grid);break;
+        case 'm':if(++r==3u)r=0;tg_rule(&grid,r);tg_track_reset(&tracker,&grid);break;
+        case 'b':grid.wrap^=1;tg_track_reset(&tracker,&grid);break;
         case 'w':y=(y+63u)&63u;break;
         case 's':y=(y+1u)&63u;break;
         case 'a':x=(x+63u)&63u;break;
         case 'd':x=(x+1u)&63u;break;
-        case 'e':case 13:run=0;tg_set(&grid,x,y,!tg_get(&grid,x,y));break;
+        case 'e':case 13:run=0;tg_set(&grid,x,y,!tg_get(&grid,x,y));tg_track_reset(&tracker,&grid);break;
         case '+':case '=':if(speed<8)++speed;break;
         case '-':if(speed>1)--speed;break;
-        case 'p':run=0;tg_clear(&grid);tg_set(&grid,32,31,1);tg_set(&grid,33,32,1);tg_set(&grid,31,33,1);tg_set(&grid,32,33,1);tg_set(&grid,33,33,1);break;
+        case 'p':run=0;tg_clear(&grid);tg_set(&grid,32,31,1);tg_set(&grid,33,32,1);tg_set(&grid,31,33,1);tg_set(&grid,32,33,1);tg_set(&grid,33,33,1);tg_track_reset(&tracker,&grid);break;
         default:break;
         }
         uint32_t now=a->timer_millis();
-        if(run && now-last >= (9u-speed)*40u){tg_step(&grid);last=now;dirty=1;}
+        if(run && now-last >= (9u-speed)*40u){tg_step(&grid);if(tracking && tg_track_observe(&tracker,&grid))run=0;last=now;dirty=1;}
         if(dirty){draw(a,s,x,y,r,run,speed);dirty=0;}
         a->yield();a->timer_sleep(15);
     }

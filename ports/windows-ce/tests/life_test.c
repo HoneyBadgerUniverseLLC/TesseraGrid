@@ -3,7 +3,21 @@
 #include <assert.h>
 #include <stdio.h>
 #include <string.h>
+#include "../../conformance/life_reference.h"
 static Life g, other;
+static void pres(unsigned w,unsigned h,unsigned b,unsigned s,int wrap)
+{
+    assert(w==LIFE_WIDTH && h==LIFE_HEIGHT);
+    life_clear(&g);g.wrap=wrap;
+    assert(life_rule(&g,b==72U?1U:b==4U?2U:0U));
+    assert(s==(b==4U?0U:12U));
+}
+static void pset(unsigned x,unsigned y,unsigned v){life_set(&g,(int)x,(int)y,(int)v);}
+static unsigned pget(unsigned x,unsigned y){return (unsigned)life_get(&g,(int)x,(int)y);}
+static void pstep(void){life_step(&g);}
+static unsigned long pgen(void){return g.generation;}
+static unsigned long ppop(void){return g.population;}
+static const tg_port_adapter adapter={pres,pset,pget,pstep,pgen,ppop};
 int main(void)
 {
     unsigned i, pop;
@@ -37,6 +51,8 @@ int main(void)
     for(i=0;i<100;++i) life_step(&g);
     pop=0; for(i=0;i<LIFE_SIZE;++i) pop+=g.cells[i];
     assert(g.population==pop && g.generation==100);
+    tg_port_binary_suite(&adapter,LIFE_WIDTH,LIFE_HEIGHT,1,1,0);
+    assert(!life_rule(&g,3U) && g.rule==2U);
     puts("Windows CE portable Life engine: all checks passed");
     return 0;
 }

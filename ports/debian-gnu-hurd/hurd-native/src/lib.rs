@@ -8,6 +8,7 @@
 use std::fmt;
 
 pub mod rle;
+pub mod repeat;
 
 /// Largest supported grid, in cells (2048 × 2048).
 pub const MAX_CELLS: usize = 4_194_304;

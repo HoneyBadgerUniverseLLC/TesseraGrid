@@ -3,10 +3,13 @@ use crate::{core::Grid, rle};
 use base64::{engine::general_purpose::URL_SAFE_NO_PAD, Engine};
 use serde::{Deserialize, Serialize};
 use std::collections::VecDeque;
+use std::path::Path;
 
 pub const COLLISION: &str = "x = 14, y = 14, rule = B3/S23\nbo$2bo$3o9$11b3o$11bo$12bo!";
 pub const N: usize = 48;
 const CAP: usize = 257;
+const BOOKMARK_LIMIT: usize = 64;
+const BOOKMARK_BYTES: u64 = 1024 * 1024;
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Rule {
@@ -253,15 +256,73 @@ struct Frame {
     cells: Vec<u8>,
     population: usize,
     generation: u64,
+    counts: [u16; 8],
+    rows: [[u8; 8]; N],
+    columns: [[u8; 8]; N],
 }
 impl Frame {
     fn new(cells: Vec<u8>, generation: u64) -> Self {
-        let population = cells.iter().filter(|&&v| v != 0).count();
-        Self {
-            cells,
-            population,
-            generation,
+        let mut counts = [0u16; 8];
+        let mut rows = [[0u8; 8]; N];
+        let mut columns = [[0u8; 8]; N];
+        for (i, &v) in cells.iter().enumerate() {
+            counts[v as usize] += 1;
+            rows[i / N][v as usize] += 1;
+            columns[i % N][v as usize] += 1;
         }
+        Self {
+            population: N * N - usize::from(counts[0]),
+            cells,
+            generation,
+            counts,
+            rows,
+            columns,
+        }
+    }
+
+    // Return a whole-board translation of old into self, never just a
+    // population or hash match. Exact equality wins; among equivalent
+    // nonzero torus offsets choose the shortest, then a stable tie-break.
+    fn shift_from(&self, old: &Self) -> Option<(i32, i32)> {
+        if self.counts != old.counts {
+            return None;
+        }
+        if self.cells == old.cells {
+            return Some((0, 0));
+        }
+        let xs: Vec<_> = (0..N)
+            .filter(|&dx| (0..N).all(|x| old.columns[x] == self.columns[(x + dx) % N]))
+            .collect();
+        let ys: Vec<_> = (0..N)
+            .filter(|&dy| (0..N).all(|y| old.rows[y] == self.rows[(y + dy) % N]))
+            .collect();
+        let signed = |d: usize| {
+            if d >= N / 2 {
+                d as i32 - N as i32
+            } else {
+                d as i32
+            }
+        };
+        let mut best = None;
+        for dy in ys {
+            for &dx in &xs {
+                let x = signed(dx);
+                let y = signed(dy);
+                let key = (x * x + y * y, x, y);
+                if best.is_some_and(|b| key >= b) {
+                    continue;
+                }
+                if (0..N).all(|row| {
+                    let a = &old.cells[row * N..(row + 1) * N];
+                    let dest = (row + dy) % N;
+                    let b = &self.cells[dest * N..(dest + 1) * N];
+                    a[N - dx..] == b[..dx] && a[..N - dx] == b[dx..]
+                }) {
+                    best = Some(key);
+                }
+            }
+        }
+        best.map(|(_, x, y)| (x, y))
     }
 }
 pub struct Lab {
@@ -324,6 +385,7 @@ impl Lab {
                 .history
                 .iter()
                 .rev()
+                .take(CAP - 1)
                 .find(|f| f.cells == next.cells)
                 .map(|f| {
                     format!(
@@ -332,6 +394,21 @@ impl Lab {
                         f.generation
                     )
                 }),
+            3 => self.history.iter().rev().take(CAP - 1).find_map(|f| {
+                next.shift_from(f).map(|(dx, dy)| {
+                    let period = next.generation - f.generation;
+                    let kind = match (period, dx, dy, next.population) {
+                        (1, 0, 0, 0) => "Empty fixed point",
+                        (1, 0, 0, _) => "Still life",
+                        (_, 0, 0, _) => "Stationary oscillator",
+                        _ => "Translating repeat",
+                    };
+                    format!(
+                        "{kind} · period {period} · shift ({dx:+},{dy:+}) · matches generation {}",
+                        f.generation
+                    )
+                })
+            }),
             _ => None,
         };
         self.history.push_back(next);
@@ -396,6 +473,115 @@ impl Lab {
         Ok(())
     }
 }
+/// Versioned, bounded bookmarks preserve the exact selected frame, not just
+/// the PRNG seed. Restoring starts a fresh history at generation zero.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Bookmark {
+    name: String,
+    source_generation: u64,
+    rule: Rule,
+    cells: Vec<u8>,
+}
+impl Bookmark {
+    pub fn name(&self) -> &str {
+        &self.name
+    }
+    pub fn generation(&self) -> u64 {
+        self.source_generation
+    }
+    pub fn restore(&self) -> Lab {
+        Lab::new(self.rule.clone(), self.cells.clone())
+    }
+    fn validate(&self) -> Result<(), String> {
+        if self.name.trim().is_empty()
+            || self.name != self.name.trim()
+            || self.name.chars().count() > 64
+        {
+            return Err("Bookmark name must contain 1–64 characters".into());
+        }
+        if self.rule.clone().checked()? != self.rule
+            || self.cells.len() != N * N
+            || self.cells.iter().any(|&v| v >= self.rule.states)
+        {
+            return Err("Invalid bookmark rule or board".into());
+        }
+        Ok(())
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Bookmarks {
+    version: u8,
+    entries: Vec<Bookmark>,
+}
+impl Default for Bookmarks {
+    fn default() -> Self {
+        Self {
+            version: 1,
+            entries: Vec::new(),
+        }
+    }
+}
+impl Bookmarks {
+    pub fn entries(&self) -> &[Bookmark] {
+        &self.entries
+    }
+    pub fn add(&mut self, name: &str, lab: &Lab) -> Result<(), String> {
+        if self.entries.len() >= BOOKMARK_LIMIT {
+            return Err("Bookmark limit reached (64); remove one first".into());
+        }
+        let entry = Bookmark {
+            name: name.trim().into(),
+            source_generation: lab.generation(),
+            rule: lab.rule.clone(),
+            cells: lab.cells().to_vec(),
+        };
+        entry.validate()?;
+        if self.entries.iter().any(|b| b.name == entry.name) {
+            return Err("A bookmark with that name already exists".into());
+        }
+        self.entries.push(entry);
+        Ok(())
+    }
+    pub fn remove(&mut self, index: usize) {
+        self.entries.remove(index);
+    }
+    fn validate(&self) -> Result<(), String> {
+        if self.version != 1 || self.entries.len() > BOOKMARK_LIMIT {
+            return Err("Unsupported bookmark version or count".into());
+        }
+        for (i, entry) in self.entries.iter().enumerate() {
+            entry.validate()?;
+            if self.entries[..i].iter().any(|b| b.name == entry.name) {
+                return Err("Duplicate bookmark name".into());
+            }
+        }
+        Ok(())
+    }
+    pub fn load(path: &Path) -> Result<Self, String> {
+        let Some(data) = crate::persist::read_to_string_optional(path, BOOKMARK_BYTES)? else {
+            return Ok(Self::default());
+        };
+        let shelf: Self =
+            serde_json::from_str(&data).map_err(|err| format!("Invalid bookmarks: {err}"))?;
+        shelf.validate()?;
+        Ok(shelf)
+    }
+    pub fn save(&self, path: &Path) -> Result<(), String> {
+        self.validate()?;
+        let data = serde_json::to_vec(self).map_err(|err| err.to_string())?;
+        if data.len() as u64 > BOOKMARK_BYTES {
+            return Err("Bookmark storage limit exceeded".into());
+        }
+        if let Some(parent) = path.parent() {
+            std::fs::create_dir_all(parent).map_err(|err| err.to_string())?;
+        }
+        crate::persist::write_atomic(path, &data)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -522,6 +708,193 @@ mod tests {
             }
         }
     }
+    #[test]
+    fn motion_classifies_still_life_oscillator_and_glider() {
+        let mut lab = Lab::default();
+        lab.import("x = 2, y = 2, rule = B3/S23\n2o$2o!").unwrap();
+        assert_eq!(
+            lab.advance(3).as_deref(),
+            Some("Still life · period 1 · shift (+0,+0) · matches generation 0")
+        );
+        lab.import("x = 3, y = 1, rule = B3/S23\n3o!").unwrap();
+        assert!(lab.advance(3).is_none());
+        assert_eq!(
+            lab.advance(3).as_deref(),
+            Some("Stationary oscillator · period 2 · shift (+0,+0) · matches generation 0")
+        );
+        lab.import("x = 3, y = 3, rule = B3/S23\nbo$2bo$3o!")
+            .unwrap();
+        for _ in 0..3 {
+            assert!(lab.advance(3).is_none());
+        }
+        assert_eq!(
+            lab.advance(3).as_deref(),
+            Some("Translating repeat · period 4 · shift (+1,+1) · matches generation 0")
+        );
+        lab.cursor = 0;
+        assert!(lab.advance(3).is_none());
+        assert_eq!(lab.count(), 2);
+    }
+
+    // Independent pointwise translation, including a crossing of both seams.
+    fn shifted(src: &[u8], dx: usize, dy: usize) -> Vec<u8> {
+        let mut dst = vec![0; N * N];
+        for y in 0..N {
+            for x in 0..N {
+                dst[((y + dy) % N) * N + (x + dx) % N] = src[y * N + x];
+            }
+        }
+        dst
+    }
+
+    #[test]
+    fn motion_compares_every_state_and_wraps_both_axes() {
+        let mut a = vec![0; N * N];
+        a[0] = 1;
+        a[N - 1] = 2;
+        a[N * (N - 1)] = 3;
+        a[N * N - 1] = 4;
+        let original = Frame::new(a.clone(), 0);
+        for (dx, dy) in [(0, 0), (1, 1), (N - 1, 2), (2, N - 1), (N / 2, 0)] {
+            let expected = |d: usize| {
+                if d >= N / 2 {
+                    d as i32 - N as i32
+                } else {
+                    d as i32
+                }
+            };
+            assert_eq!(
+                Frame::new(shifted(&a, dx, dy), 1).shift_from(&original),
+                Some((expected(dx), expected(dy)))
+            );
+        }
+        let mut changed = shifted(&a, 1, 1);
+        changed.swap(0, 1); // preserves the state histogram, changes geometry/state placement
+        assert_eq!(Frame::new(changed, 1).shift_from(&original), None);
+        // Same row/column populations but a different arrangement.
+        let mut first = vec![0; N * N];
+        let mut second = first.clone();
+        for (x, y) in [(0, 0), (1, 1), (2, 2)] {
+            first[y * N + x] = 1;
+        }
+        for (x, y) in [(0, 0), (2, 1), (1, 2)] {
+            second[y * N + x] = 1;
+        }
+        assert_eq!(
+            Frame::new(second, 1).shift_from(&Frame::new(first, 0)),
+            None
+        );
+    }
+
+    #[test]
+    fn motion_glider_crosses_the_torus_seams() {
+        let mut lab = Lab::default();
+        lab.import("x = 3, y = 3, rule = B3/S23\nbo$2bo$3o!")
+            .unwrap();
+        let start = shifted(lab.cells(), 24, 24);
+        lab = Lab::new(lab.rule.clone(), start.clone());
+        for _ in 0..3 {
+            assert!(lab.advance(3).is_none());
+        }
+        assert_eq!(
+            lab.advance(3).as_deref(),
+            Some("Translating repeat · period 4 · shift (+1,+1) · matches generation 0")
+        );
+        assert_eq!(lab.cells(), shifted(&start, 1, 1));
+    }
+
+    #[test]
+    fn b0_empty_board_is_not_a_fixed_point() {
+        let rule = Rule {
+            notation: "B0/S".into(),
+            ..Rule::default()
+        }
+        .checked()
+        .unwrap();
+        let mut lab = Lab::new(rule, vec![0; N * N]);
+        assert!(lab.advance(3).is_none());
+        assert_eq!(lab.population(), N * N);
+        assert_eq!(
+            lab.advance(3).as_deref(),
+            Some("Stationary oscillator · period 2 · shift (+0,+0) · matches generation 0")
+        );
+        assert_eq!(lab.population(), 0);
+    }
+
+    #[test]
+    fn relative_repeat_exact_priority_and_symmetric_tie_break() {
+        let mut board = vec![0; N * N];
+        board[0] = 1;
+        board[N / 2] = 1;
+        let old = Frame::new(board.clone(), 0);
+        assert_eq!(Frame::new(board.clone(), 1).shift_from(&old), Some((0, 0)));
+        assert_eq!(
+            Frame::new(shifted(&board, N / 4, 0), 1).shift_from(&old),
+            Some((-(N as i32) / 4, 0))
+        );
+    }
+
+    #[test]
+    fn bookmark_roundtrip_preserves_selected_frame_and_rule() {
+        let path = std::env::temp_dir().join(format!(
+            "tessera-explorer-bookmark-test-{}-{}",
+            std::process::id(),
+            rand::random::<u64>()
+        ));
+        std::fs::create_dir(&path).unwrap();
+        let file = path.join("bookmarks.json");
+        let mut lab = Lab::default();
+        lab.apply(Rule {
+            mode: 3,
+            states: 5,
+            density: 58,
+            seed: 42,
+            ..Rule::default()
+        })
+        .unwrap();
+        lab.advance(0);
+        lab.advance(0);
+        lab.cursor = 1;
+        let mut shelf = Bookmarks::default();
+        shelf.add("experiment", &lab).unwrap();
+        assert!(shelf.add("experiment", &lab).is_err());
+        assert!(shelf.add("  ", &lab).is_err());
+        shelf.save(&file).unwrap();
+        let loaded = Bookmarks::load(&file).unwrap();
+        let entry = &loaded.entries()[0];
+        assert_eq!(entry.name(), "experiment");
+        assert_eq!(entry.generation(), 1);
+        let mut restored = entry.restore();
+        assert_eq!(restored.rule, lab.rule);
+        assert_eq!(restored.cells(), lab.cells());
+        assert_eq!(restored.generation(), 0);
+        let export = restored.rle();
+        restored.import(&export).unwrap();
+        assert_eq!(restored.cells(), lab.cells());
+        let mut corrupt = loaded.clone();
+        corrupt.entries[0].cells[0] = 8;
+        assert!(corrupt.save(&file).is_err());
+        assert_eq!(Bookmarks::load(&file).unwrap().entries().len(), 1);
+        let mut invalid = loaded.clone();
+        invalid.entries[0].cells.pop();
+        std::fs::write(&file, serde_json::to_vec(&invalid).unwrap()).unwrap();
+        assert!(Bookmarks::load(&file).is_err());
+        std::fs::remove_dir_all(path).unwrap();
+    }
+
+    #[test]
+    fn bookmark_bounds_and_removal() {
+        let lab = Lab::default();
+        let mut shelf = Bookmarks::default();
+        for i in 0..BOOKMARK_LIMIT {
+            shelf.add(&format!("seed {i}"), &lab).unwrap();
+        }
+        assert!(shelf.add("overflow", &lab).is_err());
+        shelf.remove(0);
+        assert!(shelf.add("replacement", &lab).is_ok());
+        assert_eq!(shelf.entries().len(), BOOKMARK_LIMIT);
+    }
+
     #[test]
     fn invalid_input_is_atomic() {
         let mut l = Lab::default();

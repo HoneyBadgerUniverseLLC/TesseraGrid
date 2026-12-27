@@ -1,5 +1,6 @@
 use super::*;
-use crate::explorer::{Lab, Rule, N};
+use crate::explorer::{Bookmarks, Lab, Rule, N};
+use std::path::PathBuf;
 const MODES: [&str; 6] = [
     "Birth / Survival",
     "Anisotropic",
@@ -8,7 +9,12 @@ const MODES: [&str; 6] = [
     "Shell-totalistic",
     "State-totalistic",
 ];
-const STOPS: [&str; 3] = ["Manual", "Steady population", "Exact repeat"];
+const STOPS: [&str; 4] = [
+    "Manual",
+    "Steady population",
+    "Exact repeat",
+    "Motion-aware repeat",
+];
 const BLINKER: &str = "x = 3, y = 1, rule = B3/S23\n3o!";
 const GLIDER: &str = "x = 3, y = 3, rule = B3/S23\nbo$2bo$3o!";
 #[derive(Default)]
@@ -21,8 +27,111 @@ pub(super) struct Explorer {
     tick: Option<Instant>,
     message: String,
     transfer: String,
+    bookmarks: Bookmarks,
+    bookmark_path: Option<PathBuf>,
+    bookmark_error: Option<String>,
+    bookmark_name: String,
 }
 impl Explorer {
+    pub(super) fn load_bookmarks(&mut self) {
+        let path = AppConfig::config_path().with_file_name("explorer-bookmarks.json");
+        match Bookmarks::load(&path) {
+            Ok(shelf) => {
+                self.bookmarks = shelf;
+                self.bookmark_path = Some(path);
+            }
+            Err(err) => {
+                self.bookmark_error = Some(format!(
+                    "Bookmarks unavailable; original file preserved: {err}"
+                ));
+            }
+        }
+    }
+
+    fn save_bookmarks(&mut self, proposed: Bookmarks) -> Result<(), String> {
+        let path = self
+            .bookmark_path
+            .as_ref()
+            .ok_or("Bookmark storage unavailable")?;
+        if Bookmarks::load(path)? != self.bookmarks {
+            return Err("Bookmarks changed on disk; restart the app before saving".into());
+        }
+        proposed.save(path)?;
+        self.bookmarks = proposed;
+        Ok(())
+    }
+
+    fn ui_bookmarks(&mut self, ui: &mut egui::Ui) {
+        ui.collapsing("Experiment bookmarks", |ui| {
+            if let Some(err) = &self.bookmark_error {
+                ui.label(err);
+                return;
+            }
+            ui.horizontal(|ui| {
+                ui.add(
+                    egui::TextEdit::singleline(&mut self.bookmark_name)
+                        .char_limit(64)
+                        .hint_text("Bookmark name"),
+                );
+                if ui.button("Bookmark").clicked() {
+                    let mut proposed = self.bookmarks.clone();
+                    self.message = match proposed
+                        .add(&self.bookmark_name, &self.lab)
+                        .and_then(|_| self.save_bookmarks(proposed))
+                    {
+                        Ok(()) => {
+                            self.bookmark_name.clear();
+                            "Selected frame bookmarked".into()
+                        }
+                        Err(err) => err,
+                    };
+                }
+            });
+            if self.bookmarks.entries().is_empty() {
+                ui.weak("No saved experiments");
+            }
+            let mut restore = None;
+            let mut remove = None;
+            let mut export = None;
+            egui::ScrollArea::vertical()
+                .max_height(160.)
+                .show(ui, |ui| {
+                    for (i, entry) in self.bookmarks.entries().iter().enumerate() {
+                        ui.horizontal_wrapped(|ui| {
+                            ui.label(format!("{} · gen {}", entry.name(), entry.generation()));
+                            if ui.small_button("Restore").clicked() {
+                                restore = Some(i);
+                            }
+                            if ui.small_button("Copy RLE").clicked() {
+                                export = Some(i);
+                            }
+                            if ui.small_button("Remove").clicked() {
+                                remove = Some(i);
+                            }
+                        });
+                    }
+                });
+            if let Some(i) = restore {
+                self.lab = self.bookmarks.entries()[i].restore();
+                self.load(Ok(()));
+                self.message = "Bookmark restored as generation 0".into();
+            }
+            if let Some(i) = export {
+                ui.ctx()
+                    .copy_text(self.bookmarks.entries()[i].restore().rle());
+                self.message = "Bookmarked board RLE copied".into();
+            }
+            if let Some(i) = remove {
+                let mut proposed = self.bookmarks.clone();
+                proposed.remove(i);
+                self.message = match self.save_bookmarks(proposed) {
+                    Ok(()) => "Bookmark removed".into(),
+                    Err(err) => err,
+                };
+            }
+        });
+    }
+
     fn advance(&mut self) {
         if let Some(reason) = self.lab.advance(self.stop) {
             self.message = reason;
@@ -109,7 +218,7 @@ impl Explorer {
                 for (i, s) in STOPS.iter().enumerate() {
                     ui.radio_value(&mut self.stop, i as u8, *s);
                 }
-                ui.weak("5 unchanged counts or a matching board within 256 steps.");
+                ui.weak("5 unchanged counts or a repeat within 256 steps. Motion-aware also checks wraparound translations.");
                 ui.horizontal(|ui| {
                     for (label, s) in [
                         ("Blinker", BLINKER),
@@ -137,6 +246,16 @@ impl Explorer {
                         }
                     }
                 });
+                if ui.button("Save board RLE…").clicked() {
+                    self.playing = false;
+                    if let Some(path) = rfd::FileDialog::new().add_filter("RLE pattern", &["rle"]).set_file_name("experiment.rle").save_file() {
+                        self.message = match crate::persist::write_atomic(&path, self.lab.rle().as_bytes()) {
+                            Ok(()) => "Board RLE saved".into(),
+                            Err(err) => err,
+                        };
+                    }
+                }
+                self.ui_bookmarks(ui);
                 ui.add(
                     egui::TextEdit::multiline(&mut self.transfer)
                         .desired_rows(2)
@@ -251,6 +370,59 @@ impl TesseraGridApp {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn motion_aware_modal_stops_at_glider_period() {
+        let mut app = TesseraGridApp::from_config(AppConfig::default(), None);
+        let before = app.sim.population();
+        app.explorer.open = true;
+        app.explorer.lab.import(GLIDER).unwrap();
+        app.explorer.stop = 3;
+        let ctx = egui::Context::default();
+        app.explorer.playing = true;
+        for _ in 0..4 {
+            app.explorer.tick = None;
+            let mut result = ctx.run_ui(Default::default(), |ui| app.ui_explorer(ui.ctx()));
+            assert!(!result.shapes.is_empty());
+            result.textures_delta.clear();
+        }
+        assert_eq!(
+            app.explorer.message,
+            "Translating repeat · period 4 · shift (+1,+1) · matches generation 0"
+        );
+        assert!(!app.explorer.playing);
+        assert_eq!(app.sim.population(), before);
+    }
+
+    #[test]
+    fn bookmark_changes_do_not_overwrite_a_changed_or_invalid_store() {
+        let dir = std::env::temp_dir().join(format!(
+            "tessera-explorer-store-{}-{}",
+            std::process::id(),
+            rand::random::<u64>()
+        ));
+        std::fs::create_dir(&dir).unwrap();
+        let path = dir.join("bookmarks.json");
+        let mut explorer = Explorer {
+            bookmark_path: Some(path.clone()),
+            ..Explorer::default()
+        };
+        let mut proposal = explorer.bookmarks.clone();
+        proposal.add("first", &explorer.lab).unwrap();
+        explorer.save_bookmarks(proposal).unwrap();
+        let mut external = explorer.bookmarks.clone();
+        external.add("second instance", &explorer.lab).unwrap();
+        external.save(&path).unwrap();
+        let mut proposal = explorer.bookmarks.clone();
+        proposal.add("stale instance", &explorer.lab).unwrap();
+        assert!(explorer.save_bookmarks(proposal).is_err());
+        assert_eq!(Bookmarks::load(&path).unwrap(), external);
+        std::fs::write(&path, b"broken").unwrap();
+        assert!(explorer.save_bookmarks(explorer.bookmarks.clone()).is_err());
+        assert_eq!(std::fs::read(&path).unwrap(), b"broken");
+        assert_eq!(explorer.bookmarks.entries().len(), 1);
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
     #[test]
     fn desktop_modal_keeps_the_main_board() {
         let mut app = TesseraGridApp::from_config(AppConfig::default(), None);

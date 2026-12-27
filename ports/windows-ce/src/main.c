@@ -5,7 +5,7 @@
 
 #define BAR 24
 #define STATUS 20
-#define BUTTONS 6
+#define BUTTONS 7
 #define TICK 1
 static Life grid;
 static int running, cursor_x, cursor_y;
@@ -48,6 +48,7 @@ static void action(HWND w, int n)
     case 3: pause_game(w); life_random(&grid, (unsigned)GetTickCount()); break;
     case 4: pause_game(w); life_glider(&grid, cursor_x, cursor_y); break;
     case 5: grid.wrap = !grid.wrap; break;
+    case 6: pause_game(w); life_rule(&grid,(grid.rule+1U)%3U); break;
     }
     InvalidateRect(w, NULL, FALSE);
 }
@@ -65,6 +66,7 @@ static void paint(HWND w)
     names[0] = running ? L"Pause" : L"Run";
     names[1] = L"Step"; names[2] = L"Clear"; names[3] = L"Random";
     names[4] = L"Glider"; names[5] = grid.wrap ? L"Wrap: on" : L"Wrap: off";
+    names[6] = grid.rule==1U ? L"HighLife" : grid.rule==2U ? L"Seeds" : L"Life";
     FillRect(dc, &c, (HBRUSH)GetStockObject(WHITE_BRUSH));
     SetBkMode(dc, TRANSPARENT);
     SetTextColor(dc, RGB(0,0,0));
@@ -134,6 +136,7 @@ static LRESULT CALLBACK window_proc(HWND w, UINT msg, WPARAM wp, LPARAM lp)
         case 'R': action(w,3); return 0;
         case 'G': action(w,4); return 0;
         case 'W': action(w,5); return 0;
+        case 'M': action(w,6); return 0;
         case VK_LEFT: if (cursor_x>0) --cursor_x; break;
         case VK_RIGHT: if (cursor_x<LIFE_WIDTH-1) ++cursor_x; break;
         case VK_UP: if (cursor_y>0) --cursor_y; break;

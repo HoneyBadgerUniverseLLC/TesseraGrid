@@ -26,3 +26,7 @@ Windows 2000: earlier Classic 0.2 was compiled and observed running. Version 0.3
 The native scientific engine remains separate from the HP620LX port.
 
 Version 0.4: host and Windows 2000 VC6 tests passed on 2026-12-08. Fixed-point and period-two cycle fixtures passed. Single-worker and requested two-worker states, population and generation matched for all eleven modes and three boundary settings on a 137 x 131 grid, four generations each. Native tests assert two workers actually execute for all nine eligible modes. CLI generation 0-4 divergence CSV matched the host. GUI and CLI binaries are 55,808 and 57,344 bytes. New GUI controls still need interactive qualification; no speedup or complete desktop parity claimed. Initial GUI build failed because include sorting put commdlg.h before windows.h; corrected and rebuilt successfully. No release claimed.
+
+## Reference standard qualification candidate
+
+The portable C89 suite now consumes the shared independent binary reference for Conway, HighLife, Seeds and B0 custom rules on a rectangular grid, comparing every cell, generation and population. Exact-state cycle detection remains the existing Brent implementation. Native VC6 qualification and motion-aware/history/bookmark work are separate; no desktop-equivalent claim.
