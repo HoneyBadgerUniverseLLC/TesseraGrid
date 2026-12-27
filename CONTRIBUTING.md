@@ -1,5 +1,9 @@
 # Contributing to Tessera Grid
 
+## Contribution target
+
+Use `develop` as the base branch for code contributions; branch from it in your fork and target it in your pull request. Do not target a stable release branch without maintainer agreement. The stable `master` branch requires pull requests for everyone, including the maintainer; force pushes and deletion are blocked. Existing CI and review requirements apply. Releases and golden versions remain maintainer decisions. For common guidance, see the [shared contribution policy](https://github.com/HoneyBadgerUniverseLLC/.github/blob/main/CONTRIBUTING.md).
+
 Thanks for your interest in contributing! This guide covers setup, workflow, and standards for Tessera Grid (crate `tessera-grid`, binary `tessera`).
 
 ---
@@ -71,10 +75,10 @@ cargo build --release
 ## Workflow
 
 1. **Fork** the repository and clone your fork.
-2. **Create a branch** from `master`:
+2. **Create a branch** from `develop`:
 
    ```bash
-   git checkout -b feature/my-feature
+   git checkout -b feature/my-feature develop
    ```
 
 3. **Make your changes** – keep commits focused and well-described.
@@ -88,7 +92,7 @@ cargo build --release
    cargo deny check                     # advisories, licenses, banned crates
    ```
 
-5. **Open a pull request** against `master`.
+5. **Open a pull request** against `develop`.
 
 ---
 
@@ -319,7 +323,7 @@ For general questions and ideas, use [GitHub Discussions](https://github.com/Hon
 
 ## Pull Request Checklist
 
-- [ ] Branch is up to date with `master`
+- [ ] Branch is up to date with `develop`
 - [ ] `cargo test --all-targets` passes
 - [ ] `cargo test --all-targets --release` passes
 - [ ] `cargo build --release --locked` passes
