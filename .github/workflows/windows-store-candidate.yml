@@ -1,0 +1,35 @@
+name: Windows Store Candidate
+on:
+  push:
+    branches: [packaging/microsoft-store-20261228]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  x64:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Test Windows
+        working-directory: tessera-grid-rs
+        run: cargo test --locked --all-targets
+      - name: Compile release
+        working-directory: tessera-grid-rs
+        run: cargo build --locked --release
+      - name: Smoke-test native executable
+        shell: pwsh
+        run: |
+          & ./tessera-grid-rs/target/release/tessera.exe --version
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          & ./tessera-grid-rs/target/release/tessera.exe --list-modes
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - name: Package with explicit TEST identity (not for Store upload)
+        shell: pwsh
+        run: |
+          ./packaging/windows/build-msix.ps1 -IdentityName HBU.TesseraGrid.Test -Publisher 'CN=HBU TesseraGrid Test' -PublisherDisplayName 'Honey Badger Universe LLC (test)'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TesseraGrid-x64-TEST-unsigned-msix
+          path: dist/msix/*.msix
+          if-no-files-found: error
