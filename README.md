@@ -18,7 +18,7 @@ A cellular automata simulator for exploring Conway's Game of Life and other rule
 
 [Downloads](https://github.com/HoneyBadgerUniverseLLC/TesseraGrid/releases) | [User guide](docs/user-guide.md) | [CLI](docs/cli.md) | [Experiments](docs/experiments.md) | [Platform ports](ports/) | [MIT license](LICENSE)
 
-For Apple platforms, see [TesseraGrid Lab](https://github.com/James-HoneyBadger/Tessera_Grid_Apple). [Tessera Bloom](https://github.com/James-HoneyBadger/Tessera_Bloom) is a separate casual living-pattern garden, not the scientific edition. See the personal [TempleOS](https://github.com/James-HoneyBadger/TesseraGrid_TempleOS), [Debian GNU/Hurd](https://github.com/James-HoneyBadger/TesseraGrid_Debian_GNU_Hurd), and [OS/2 Warp](https://github.com/James-HoneyBadger/TesseraGrid_OS2) ports, and the LLC [KIM Uno](https://github.com/HoneyBadgerUniverseLLC/TesseraGrid_KIMUno) validation port.
+For Apple platforms, see [TesseraGrid Lab](https://github.com/HoneyBadgerUniverseLLC/Tessera_Grid_Apple). [Tessera Bloom](https://github.com/HoneyBadgerUniverseLLC/Tessera_Bloom) is a separate casual living-pattern garden, not the scientific edition. See the personal [TempleOS](https://github.com/James-HoneyBadger/TesseraGrid_TempleOS), [Debian GNU/Hurd](https://github.com/James-HoneyBadger/TesseraGrid_Debian_GNU_Hurd), and [OS/2 Warp](https://github.com/James-HoneyBadger/TesseraGrid_OS2) ports, and the personal [KIM Uno](https://github.com/James-HoneyBadger/TesseraGrid_KIMUno) validation port.
 
 ## TesseraGrid Nano — Arduino UNO R3
 
